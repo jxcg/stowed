@@ -68,23 +68,14 @@ private struct TravelPrint: View {
             let sun = CGRect(x: sunX - r, y: h * 0.46 - r, width: 2 * r, height: 2 * r)
             context.fill(Path(ellipseIn: sun), with: .color(finish.sun))
 
-            // Graduation in the size of the dots gives the ridge a screen-printed edge.
             let crest = w * (0.18 + CGFloat((seed >> 5) % 36) / 100)
             var ridge = Path()
             ridge.move(to: CGPoint(x: 0, y: h))
-            var dots = Path()
-            for column in 0...64 {
-                let x = CGFloat(column) * w / 64
-                let y = h * (0.6 + 0.16 * sin((x - crest) * 5 / max(w, 1)))
-                ridge.addLine(to: CGPoint(x: x, y: y))
-                for row in 1...9 {
-                    let d = w / 64 * (1 - CGFloat(row) / 10)
-                    dots.addEllipse(in: CGRect(x: x - d / 2, y: y - CGFloat(row) * w / 64, width: d, height: d))
-                }
-            }
+            ridge.addLine(to: CGPoint(x: 0, y: h * 0.55))
+            ridge.addCurve(to: CGPoint(x: w, y: h * 0.68), control1: CGPoint(x: crest, y: h * 0.24),
+                           control2: CGPoint(x: crest, y: h * 0.88))
             ridge.addLine(to: CGPoint(x: w, y: h))
             context.fill(ridge, with: .color(finish.ridge))
-            context.fill(dots, with: .color(finish.ridge))
             var coast = Path()
             coast.move(to: CGPoint(x: 0, y: h * 0.84))
             coast.addCurve(to: CGPoint(x: w, y: h * 0.48), control1: CGPoint(x: w * 0.48, y: h),

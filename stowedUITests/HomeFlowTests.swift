@@ -35,21 +35,25 @@ final class HomeFlowTests: XCTestCase {
             app.navigationBars[name].buttons.firstMatch.tap()
         }
 
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'BAGS'")).firstMatch
+        let start = card.label
+        app.pageIndicators["Trips"].coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+        let selected = card.label
+        XCTAssertNotEqual(selected, start)
+
         let quick = app.buttons["Quick view"]
         quick.tap()
         let back = app.buttons["Back to the card"]
         app.swipeUp(velocity: .fast)
         XCTAssertTrue(back.exists)
         back.tap()
-        let position = app.otherElements.matching(NSPredicate(format: "label MATCHES 'Trip [0-9]+ of [0-9]+'")).firstMatch
-        let start = position.label
         app.swipeLeft()
         XCTAssertTrue(quick.exists)
-        XCTAssertNotEqual(position.label, start)
-        let next = position.label
+        let next = card.label
+        XCTAssertNotEqual(next, selected)
         app.swipeRight()
         XCTAssertTrue(quick.exists)
-        XCTAssertNotEqual(position.label, next)
+        XCTAssertNotEqual(card.label, next)
     }
 
     // What no unit test can check: the data reached disk before the app died.

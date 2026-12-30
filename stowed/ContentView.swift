@@ -70,19 +70,7 @@ private struct TripsLibraryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             library
-            // Fill the screen so the fade's reader below starts at the top safe-area edge. The
-            // deck alone is shorter and sits centred, which would read an inset of zero.
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Its own reader, so a safe-area change redraws the fade, not the whole screen.
-            .overlay(alignment: .top) {
-                GeometryReader { NavigationBlurFade(topInset: $0.safeAreaInsets.top) }
-                    // Out to the screen's side edges, so the fade does not stop in a hard line
-                    // at the iPhone Duo's status rail (#117).
-                    .ignoresSafeArea(edges: .horizontal)
-                    .allowsHitTesting(false)
-            }
             .navigationTitle("Trips")
-            .toolbarBackground(.hidden, for: .navigationBar)
             .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
             .toolbar {
                 Menu("More", systemImage: "ellipsis") {
@@ -161,31 +149,6 @@ private struct TripsLibraryView: View {
         .contextMenu {
             Button("Delete", systemImage: "trash", role: .destructive) { tripToDelete = trip }
         }
-    }
-}
-
-// A frosted strip behind the title that fades out over the top of the cards.
-// In: the height of the title bar (the top safe-area inset).
-// Out: solid frost behind the bar, then a 72pt fade below it. It never takes touches.
-private struct NavigationBlurFade: View {
-    let topInset: CGFloat
-
-    var body: some View {
-        let fade: CGFloat = 72
-        let height = topInset + fade
-        Rectangle()
-            .fill(.regularMaterial)
-            .frame(height: height)
-            .mask {
-                LinearGradient(stops: [
-                    .init(color: .white, location: 0),
-                    .init(color: .white, location: topInset / height),
-                    .init(color: .white.opacity(0.75), location: (topInset + fade * 0.3) / height),
-                    .init(color: .white.opacity(0.25), location: (topInset + fade * 0.7) / height),
-                    .init(color: .clear, location: 1)
-                ], startPoint: .top, endPoint: .bottom)
-            }
-            .offset(y: -topInset)
     }
 }
 
