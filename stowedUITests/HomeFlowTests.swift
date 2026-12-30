@@ -1,10 +1,24 @@
 import XCTest
 
-// Three small flows. Each does one job, asserts only what it set up, and leaves
+// Each flow does one job, asserts only what it set up, and leaves
 // no cleanup behind: names carry a unique suffix, so leftovers from earlier runs
 // cannot break a later run. The logic under the screens is covered by the unit
 // tests in stowedTests; these cover what only a running app can.
 final class HomeFlowTests: XCTestCase {
+
+    // MapKit places its logo beside Legal. Keep that row above the bottom tab area.
+    @MainActor
+    func testMapAttributionClearsTabBar() {
+        let app = XCUIApplication()
+        app.launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let legal = app.links["Legal"]
+            XCTAssertTrue(legal.waitForExistence(timeout: 10))
+            XCTAssertLessThanOrEqual(legal.frame.maxY, app.tabBars.firstMatch.frame.minY)
+        }
+    }
 
     // Creating a trip, a bag, and an item, end to end.
     @MainActor

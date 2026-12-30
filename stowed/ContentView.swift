@@ -26,7 +26,6 @@ struct ContentView: View {
             Tab("Map", systemImage: "map", value: HomeTab.map) {
                 NavigationStack {
                     Map()
-                        .ignoresSafeArea()
                         .navigationTitle("Stowed")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
