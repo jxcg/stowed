@@ -61,19 +61,15 @@ The trips screen can draw its cards two ways, chosen from the toolbar menu and r
 | File | Job |
 |---|---|
 | `TripCard.swift` | Draws one trip as a metal card. |
-| `TripCardSummary.swift` | The emoji row and trip details, separate from the moving light. |
-| `NeonInk.swift` | The metal card's inks, and the accent-tinted ground and rim the bag screen uses. |
-| `Chrome.swift` | The steel surface and its light, the prismatic seam on the card back, and the card environment values. |
-| `DotMatrix.swift` | A symbol punched out of metal dots, and which symbol a trip gets. |
+| `TripCardSummary.swift` | The emoji row and trip details. |
+| `NeonInk.swift` | The visual bag's ground and rim. |
+| `Chrome.swift` | The visual bag's static metal texture. |
 | `TripCardFlip.swift` | The quick view and edit buttons, and the card's back. |
-| `CardPalette.swift` | Palette accents and metal finishes, plus legacy suits for stored trips. |
-| `CardTexture.swift` | `SeededRandom` and legacy texture choices for stored trips. |
-| `MotionReader.swift` | The phone's tilt, when the motion effect is switched on. Nothing in the simulator. |
+| `CardPalette.swift` | Bag accents and print colours for each metal finish. |
 
-A card's palette is **decided once and stored on the trip**. Suit and texture choices are
-also retained for compatibility with existing stores. `Trip.textureSeed` turns the trip's
-name and creation time into a number, which `SeededRandom` expands into the card's visual
-details and its angle in the deck. Same trip, same pile, every launch.
+A card's palette is **decided once and stored on the trip**. `Trip.textureSeed` uses
+the name and creation time to place the sun, shape the ridge and select the luggage
+tag symbol. Only the top card in the deck loads a full trip summary.
 
 ## Small pieces
 

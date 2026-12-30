@@ -1,274 +1,115 @@
 import SwiftUI
 
-// A trip as a metal card (decisions 28, 30).
-// In: the trip, and whether the motion effect is running.
-// Out: a pale steel card with the trip's mark punched out of metal dots, the place in SF
-// Extended and the dates along the bottom. Tilt the phone and the light moves across it.
-struct TripCard: View {
-    let trip: Trip
-    var holographic = false
-    @Environment(\.colorScheme) private var scheme
-    // Raised while the card is being thrown, so the printing glimpses through.
-    @Environment(\.cardReveal) private var reveal
-    @Environment(\.cardTilt) private var tilt
-    @Environment(\.cardLightOffset) private var lightOffset
-    // ponytail: three shapes up for comparison. Two get deleted once one is chosen.
-    @AppStorage("dividerShape") private var dividerShape = DividerShape.ticket
-
-    private var ink: NeonInk {
-        NeonInk(accent: trip.cardPalette.neonAccent, dark: scheme == .dark,
-                finish: trip.cardPalette.metalFinish, tilt: tilt)
-    }
-
-    private var dateLine: String {
-        guard let start = trip.startDate else { return "NO DATES" }
-        return start.formatted(.dateTime.day().month(.abbreviated).year()).uppercased()
-    }
-
-    // How hard the light is hitting it. Nothing at rest, full at a good tilt.
-    private var ultraviolet: Double {
-        let fromTilt = holographic ? min(1, hypot(tilt.width, tilt.height) / 9) : 0
-        return max(fromTilt, reveal)
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            TickStrip(ink: ink, ultraviolet: ultraviolet)
-            DotMatrixMark(trip: trip, ink: ink, tilt: tilt, ultraviolet: ultraviolet)
-                .frame(maxHeight: .infinity)
-            TripCardChips(trip: trip, background: ink.haze, border: ink.glow)
-            SectionDivider(ink: ink, shape: dividerShape)
-            TripCardDetails(trip: trip, text: ink.text, shadow: scheme == .dark ? .black : .white)
-            footer
-        }
-        .background(BeadBlastSteel(tilt: tilt, lightOffset: lightOffset, warm: ink.glow, cool: ink.glow2))
-        // Tilt it under the light and the security printing answers, the way a banknote does,
-        // with a slick of spectrum across it like the holographic patch on the same note.
-        .overlay {
-            if ultraviolet > 0.01 {
-                UltravioletLayer(trip: trip, ink: ink, strength: ultraviolet * 0.22)
-            }
-        }
-        .overlay {
-            if holographic {
-                LinearGradient(colors: [.red, .yellow, .green, .cyan, .blue, .purple],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .mask(
-                        LinearGradient(stops: [.init(color: .clear, location: 0.28),
-                                               .init(color: .white, location: 0.5),
-                                               .init(color: .clear, location: 0.72)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
-                        .offset(x: tilt.width * 9, y: tilt.height * 9)
-                    )
-                    .opacity(0.14)
-                    .blendMode(.plusLighter)
-                    .allowsHitTesting(false)
-            }
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(ink.metalRim, lineWidth: 4))
-        // A fine grain along the rim. Close enough to read as texture rather than a pattern.
-        .overlay(
-            RoundedRectangle(cornerRadius: 22)
-                .strokeBorder(Color.white.opacity(scheme == .dark ? 0.1 : 0.2), style: StrokeStyle(lineWidth: 4, dash: [1.5, 2.5]))
-        )
-        .aspectRatio(0.72, contentMode: .fit)
-        .shadow(color: .black.opacity(0.16), radius: 10, y: 6)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var footer: some View {
-        Text(dateLine)
-            .font(.system(size: 9, weight: .medium, design: .monospaced))
-            .tracking(2)
-            .foregroundStyle(ink.text.opacity(0.85))
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.top, 26)
-            .padding(.bottom, 16)
-            // Fades up into the card rather than sitting on a hard band.
-            .background(
-                LinearGradient(stops: [.init(color: ink.separation.opacity(0), location: 0),
-                                       .init(color: ink.separation.opacity(0.55), location: 0.45),
-                                       .init(color: ink.separation.opacity(0.9), location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            )
-    }
-}
-
-// A thin run of ticks along the top edge, alternating between the two inks.
-private struct TickStrip: View {
-    let ink: NeonInk
-    var ultraviolet: Double = 0
-
-    // Nothing to see in the hand. Turn the phone and the security printing answers, the way a
-    // banknote's does under a lamp.
-    private var lit: Color { Color(hue: 0.74, saturation: 0.55, brightness: 1) }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Canvas { context, size in
-                var x: CGFloat = 0
-                var index = 0
-                while x < size.width {
-                    let tall = index.isMultiple(of: 4)
-                    let height: CGFloat = tall ? 10 : 5
-                    context.fill(Path(CGRect(x: x, y: (size.height - height) / 2, width: 2, height: height)),
-                                 with: .color(tall ? lit : ink.glow2))
-                    x += 7
-                    index += 1
-                }
-            }
-            // The marker that only the light brings up. The same one on every card.
-            Image(systemName: "sparkles")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(lit)
-                .shadow(color: lit.opacity(0.8), radius: 5)
-        }
-        // A trace of it at rest, so the strip is not a blank band, then it comes up with the tilt.
-        .opacity(0.015 + ultraviolet * 0.985)
-        .frame(height: 16)
-        .padding(.horizontal, 12)
-        .padding(.top, 8)
-        .animation(.easeOut(duration: 0.15), value: ultraviolet)
-        .accessibilityHidden(true)
-    }
-}
-
-// The trip's mark, lit from behind so it leads the card and burning harder under the blacklight.
-private struct DotMatrixMark: View {
-    let trip: Trip
-    let ink: NeonInk
-    var tilt: CGSize = .zero
-    var ultraviolet: Double = 0
-
-    var body: some View {
-        GeometryReader { geometry in
-            let reach = min(geometry.size.width, geometry.size.height)
-            ZStack {
-                RadialGradient(colors: [ink.glow.opacity(0.16 + ultraviolet * 0.1),
-                                        ink.glow.opacity(0.07 + ultraviolet * 0.08),
-                                        .clear],
-                               center: .center, startRadius: 0, endRadius: reach * (0.68 + ultraviolet * 0.18))
-                DotMatrix(symbol: TripSymbol.forTrip(trip), metal: ink.metal)
-                    // A specular sweep of its own, so the mark catches the light before the
-                    // surface does and stands clear of the texture.
-                    .overlay {
-                        LinearGradient(stops: [.init(color: .clear, location: 0.3),
-                                               .init(color: .white.opacity(0.3), location: 0.48),
-                                               .init(color: .clear, location: 0.66)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
-                            .offset(x: -tilt.width * 7, y: -tilt.height * 7)
-                            .blendMode(.plusLighter)
-                            .mask(DotMatrix(symbol: TripSymbol.forTrip(trip), metal: ink.metal))
-                    }
-                    // Lifted off the sheet: its own contact shadow, thrown opposite the tilt.
-                    .shadow(color: .black.opacity(0.3), radius: 3, x: -tilt.width * 0.5, y: 2 - tilt.height * 0.5)
-                    .shadow(color: .white.opacity(0.12), radius: 7 + ultraviolet * 6)
-                    .shadow(color: ink.glow.opacity(0.2), radius: 18 + ultraviolet * 10)
-                    .brightness(ultraviolet * 0.04)
-            }
-            .frame(width: geometry.size.width, height: geometry.size.height)
-        }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 10)
-        .animation(.easeOut(duration: 0.15), value: ultraviolet)
-        .accessibilityHidden(true)
-    }
-}
-
-// What the card hides until light of the right kind falls on it.
-// In: the trip, its inks, and how strongly the light is hitting (0 to 1).
-// Out: fine fibres scattered through the steel, placed the same way every time for this trip.
-// Only drawn while the motion effect is on and the phone is actually tilted.
-private struct UltravioletLayer: View {
-    let trip: Trip
-    let ink: NeonInk
-    let strength: Double
-
-    var body: some View {
-        Canvas { context, size in
-            var random = SeededRandom(seed: trip.textureSeed)
-
-            // Fibres, scattered through the stock at every angle.
-            for _ in 0..<70 {
-                let origin = CGPoint(x: random.unit() * size.width, y: random.unit() * size.height)
-                let angle = random.unit() * 2 * .pi
-                let length = 6 + random.unit() * 12
-                var fibre = Path()
-                fibre.move(to: origin)
-                fibre.addLine(to: CGPoint(x: origin.x + cos(angle) * length, y: origin.y + sin(angle) * length))
-                let tint = random.unit() > 0.5 ? ink.text : ink.glow2
-                context.stroke(fibre, with: .color(tint.opacity(0.55 + random.unit() * 0.45)), lineWidth: 1.1)
-            }
-        }
-        .blendMode(.plusLighter)
-        .opacity(strength)
-        .animation(.easeOut(duration: 0.15), value: strength)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-}
-
-// Where the card stops being a picture and starts being a record. Three ways to draw that.
 enum DividerShape: String, CaseIterable {
     case ticket, sweep
     var title: String { rawValue.capitalized }
 }
 
-private struct SectionDivider: View {
-    let ink: NeonInk
-    let shape: DividerShape
+struct TripCard: View {
+    let trip: Trip
+    @AppStorage("dividerShape") private var dividerShape = DividerShape.ticket
+    private let ink = Color(red: 0.055, green: 0.09, blue: 0.16)
 
     var body: some View {
-        switch shape {
-        case .ticket:
-            // Cut like a stub, with a perforation running between the notches.
-            ZStack {
-                Rectangle()
-                    .fill(ink.text.opacity(0.35))
-                    .frame(height: 1.5)
-                    .mask(
-                        HStack(spacing: 5) {
-                            ForEach(0..<40, id: \.self) { _ in Rectangle().frame(width: 4) }
-                        }
-                    )
-                HStack {
-                    notch
-                    Spacer()
-                    notch
+        let finish = trip.cardPalette.metalFinish
+        VStack(spacing: 0) {
+            TravelPrint(seed: trip.textureSeed, finish: finish, ink: ink)
+                .overlay(alignment: .bottom) {
+                    TripCardChips(trip: trip, background: .white, border: finish.sun)
+                }
+                .accessibilityHidden(true)
+            Canvas { context, size in
+                var line = Path()
+                line.move(to: .zero)
+                let end = CGPoint(x: size.width, y: 0)
+                if dividerShape == .ticket {
+                    line.addLine(to: end)
+                    context.stroke(line, with: .color(ink), style: StrokeStyle(lineWidth: 3, dash: [5, 4]))
+                } else {
+                    line.addQuadCurve(to: end, control: CGPoint(x: size.width / 2, y: 16))
+                    context.fill(line, with: .color(ink))
                 }
             }
-            .frame(height: 16)
-            .padding(.horizontal, -2)
-
-        case .sweep:
-            // The two halves parted by a shallow curve rather than a straight cut.
-            Arc()
-                .stroke(LinearGradient(colors: [.white.opacity(0.5), ink.text.opacity(0.4), .white.opacity(0.5)],
-                                       startPoint: .leading, endPoint: .trailing),
-                        lineWidth: 2.5)
-                .frame(height: 18)
-                .padding(.horizontal, 6)
+            .frame(height: 8)
+            TripCardDetails(trip: trip, text: ink)
+            Text(trip.startDate?.formatted(.dateTime.day().month(.abbreviated).year()).uppercased() ?? "NO DATES")
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .tracking(1.5)
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 16)
+                .padding(.trailing, 120)
+                .frame(height: 64)
         }
-    }
-
-    private var notch: some View {
-        Circle()
-            .fill(.black.opacity(0.22))
-            .frame(width: 14, height: 14)
-            .blendMode(.multiply)
+        .background(LinearGradient(colors: [Color(white: 0.8), .white, Color(white: 0.8), Color(white: 0.95)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(ink.opacity(0.16)))
+        .aspectRatio(0.72, contentMode: .fit)
+        .accessibilityElement(children: .combine)
     }
 }
 
-nonisolated private struct Arc: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.midY - 5))
-        path.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.midY - 5),
-                          control: CGPoint(x: rect.midX, y: rect.midY + 12))
-        return path
+// One static print per trip. The sun, ridge line and luggage stamp share the trip's stable seed.
+private struct TravelPrint: View {
+    let seed: UInt64
+    let finish: MetalFinish
+    let ink: Color
+    private static let marks = ["mappin.and.ellipse", "airplane", "globe.europe.africa.fill", "suitcase.fill",
+                                "map.fill", "mountain.2.fill", "building.2.fill", "ferry.fill"]
+
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width, h = size.height
+            let sunX = w * (0.49 + CGFloat(seed % 23) / 100)
+            let r = min(w * 0.31, h * 0.4)
+            let sun = CGRect(x: sunX - r, y: h * 0.46 - r, width: 2 * r, height: 2 * r)
+            context.fill(Path(ellipseIn: sun), with: .color(finish.sun))
+
+            // Graduation in the size of the dots gives the ridge a screen-printed edge.
+            let crest = w * (0.18 + CGFloat((seed >> 5) % 36) / 100)
+            var ridge = Path()
+            ridge.move(to: CGPoint(x: 0, y: h))
+            var dots = Path()
+            for column in 0...64 {
+                let x = CGFloat(column) * w / 64
+                let y = h * (0.6 + 0.16 * sin((x - crest) * 5 / max(w, 1)))
+                ridge.addLine(to: CGPoint(x: x, y: y))
+                for row in 1...9 {
+                    let d = w / 64 * (1 - CGFloat(row) / 10)
+                    dots.addEllipse(in: CGRect(x: x - d / 2, y: y - CGFloat(row) * w / 64, width: d, height: d))
+                }
+            }
+            ridge.addLine(to: CGPoint(x: w, y: h))
+            context.fill(ridge, with: .color(finish.ridge))
+            context.fill(dots, with: .color(finish.ridge))
+            var coast = Path()
+            coast.move(to: CGPoint(x: 0, y: h * 0.84))
+            coast.addCurve(to: CGPoint(x: w, y: h * 0.48), control1: CGPoint(x: w * 0.48, y: h),
+                           control2: CGPoint(x: w * 0.68, y: h * 0.46))
+            coast.addLine(to: CGPoint(x: w, y: h))
+            coast.addLine(to: CGPoint(x: 0, y: h))
+            context.fill(coast, with: .color(ink))
+
+            let unit = min(w / 4, h / 3)
+            context.translateBy(x: w * 0.27, y: h * 0.53)
+            context.rotate(by: .degrees(-14))
+            context.scaleBy(x: unit, y: unit)
+            var tag = Path()
+            tag.addLines([CGPoint(x: -0.5, y: 0.72), CGPoint(x: -0.5, y: -0.42),
+                          CGPoint(x: -0.2, y: -0.72), CGPoint(x: 0.2, y: -0.72),
+                          CGPoint(x: 0.5, y: -0.42), CGPoint(x: 0.5, y: 0.72)])
+            tag.closeSubpath()
+            tag.addEllipse(in: CGRect(x: -0.075, y: -0.56, width: 0.15, height: 0.15))
+            context.fill(tag, with: .color(Color(red: 1, green: 0.97, blue: 0.88)), style: FillStyle(eoFill: true))
+            context.stroke(tag, with: .color(ink), lineWidth: 0.018)
+            let mark = Self.marks[Int(seed % UInt64(Self.marks.count))]
+            var symbol = context.resolve(Image(systemName: mark))
+            symbol.shading = .color(ink)
+            context.draw(symbol, in: CGRect(x: -0.31, y: -0.18, width: 0.62, height: 0.62))
+        }
+        .clipped()
     }
 }

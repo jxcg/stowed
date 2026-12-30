@@ -1,139 +1,51 @@
 import SwiftUI
 
-// The trips as a pack of cards (decisions 22, 27).
-// In: the trips, newest first, and how to draw one card.
-// Out: up to five cards stacked a little untidily, newest on top, with dots underneath.
-// Swipe the top card either way and it goes to the bottom of the pack, like a real deck.
+// Only the top trip needs a full card. The layers behind it are plain steel edges.
 struct DeckView<Card: View>: View {
     let trips: [Trip]
-    // Which trip is on top. Owned by the page, so it can describe that trip beside the deck.
     @Binding var topIndex: Int
     @ViewBuilder let card: (Trip) -> Card
-    @State private var drag: CGSize = .zero
-    // How hard it is being thrown, which the top card reads to show its printing.
-    @State private var reveal: Double = 0
-    // True while a thrown card is still flying off, so a second grab cannot catch it mid-air.
-    @State private var throwing = false
-    @AppStorage("motionEffect") private var motionEffect = false
-
-    private static var maxVisible: Int { 5 }
-
-    // Which cards to draw.
-    // In: all the trips, and which one is on top.
-    // Out: at most five trips, top card first. With more than five, the last one is the card
-    // that went under most recently, so a swiped card is seen landing at the bottom.
-    private var visibleTrips: [Trip] {
-        deckDrawOrder(count: trips.count, top: topIndex, limit: Self.maxVisible).map { trips[$0] }
-    }
-
-    // Called by the dots.
-    // In: the trip the dots now point at.
-    // Out: that trip is on top. Going forward, the old top card tucks under the pack; going
-    // back, the bottom card comes up. Animated only when the motion setting is on.
-    private func travel(to index: Int) {
-        guard trips.indices.contains(index), index != topIndex % trips.count else { return }
-        withAnimation(motionEffect ? .snappy(duration: 0.3) : nil) { topIndex = index }
-    }
 
     var body: some View {
-        // The dots are laid down first so they sit behind the pile: a card dragged low passes
-        // over them rather than under.
-        ZStack(alignment: .bottom) {
-            if trips.count > 1 {
-                DeckDots(count: trips.count, index: topIndex % trips.count, move: travel)
-            }
-
+        let order = deckDrawOrder(count: trips.count, top: topIndex, limit: 5)
+        if let index = order.first {
             VStack(spacing: 16) {
-                ZStack {
-                    ForEach(Array(visibleTrips.enumerated()), id: \.element.id) { depth, trip in
-                        stackedCard(trip, depth: depth)
+                card(trips[index])
+                    // A new trip always starts on its front, even after swiping from Quick view.
+                    .id(trips[index].id)
+                    .background {
+                        ForEach(order.indices.dropFirst().reversed(), id: \.self) { depth in
+                            RoundedRectangle(cornerRadius: 22)
+                                .fill(Color(white: 0.92 - Double(depth) * 0.05))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 22)
+                                        .fill(trips[order[depth]].cardPalette.metalFinish.ridge.opacity(0.14))
+                                }
+                                .scaleEffect(x: 1 - CGFloat(depth) * 0.04, y: 1, anchor: .top)
+                                .offset(y: -CGFloat(depth) * 9)
+                                .allowsHitTesting(false)
+                        }
                     }
-                }
-                // The pile as a whole sits heavier the more cards are in it.
-                .shadow(color: .black.opacity(0.06 * Double(min(trips.count, Self.maxVisible))), radius: 18, y: 12)
-                .highPriorityGesture(swipeGesture)
-                .padding(.top, 40)
+                    .padding(.horizontal, 22)
+                    .padding(.top, 40)
+                    // A swipe must cancel the front button's tap.
+                    .highPriorityGesture(
+                        DragGesture(minimumDistance: 24).onEnded { value in
+                            let delta = value.translation
+                            guard trips.count > 1, abs(delta.width) > 44,
+                                  abs(delta.width) > abs(delta.height) else { return }
+                            topIndex = (index + 1) % trips.count
+                        }
+                    )
 
-                // Holds the dots' place so nothing shifts when they are behind the cards.
-                Color.clear.frame(height: 22)
+                if trips.count > 1 {
+                    DeckDots(count: trips.count, index: index) { topIndex = $0 }
+                } else {
+                    Color.clear.frame(height: 22)
+                }
             }
+            .padding()
         }
-        .padding()
-    }
-
-    // One card in the pack.
-    // In: the trip, and its depth (0 is the top card, 1 the one under it, and so on).
-    // Out: the card, nudged and tilted into its place in the pack. Only the top card follows
-    // your finger, reacts to the phone's tilt, and can be tapped.
-    private func stackedCard(_ trip: Trip, depth: Int) -> some View {
-        let placement = CardPlacement(trip: trip, depth: depth)
-        return card(trip)
-            .shadow(color: .black.opacity(0.22), radius: 5, x: placement.x / 2, y: 4)
-            .scaleEffect(1 - CGFloat(depth) * 0.02)
-            .rotationEffect(.degrees(placement.angle))
-            .offset(x: placement.x, y: placement.y)
-            .offset(depth == 0 ? drag : .zero)
-            .rotationEffect(depth == 0 ? .degrees(Double(drag.width) / 20) : .zero)
-            // Deeper cards draw further back. The depth changes instantly but the position
-            // animates, so a swiped card slides behind the pack on its way to the bottom.
-            .zIndex(-Double(depth))
-            .environment(\.cardReveal, depth == 0 ? reveal : 0)
-            // Only the card on top answers the phone's movement. The tilt is zeroed for the rest
-            // here, without the deck reading it, so a tilt change redraws the top card alone.
-            .transformEnvironment(\.cardTilt) { if depth > 0 { $0 = .zero } }
-            .environment(\.cardLightOffset, depth == 0 ? drag : .zero)
-            .allowsHitTesting(depth == 0)
-    }
-
-    // Dragging the top card.
-    // In: your finger's movement, and how fast it was going when you let go.
-    // Out: a short drag springs back. A long drag or a flick throws the card off, harder
-    // throws flying further, and it then tucks in at the bottom of the pack.
-    private var swipeGesture: some Gesture {
-        DragGesture(minimumDistance: 24)
-            .onChanged { value in
-                guard !throwing else { return }
-                drag = value.translation
-                // Under the hand it glimpses; it takes a real throw to light it up.
-                let effortSoFar = hypot(value.predictedEndTranslation.width - value.translation.width,
-                                        value.predictedEndTranslation.height - value.translation.height)
-                reveal = min(0.85, effortSoFar / 420 + abs(value.translation.width) / 900)
-            }
-            .onEnded { value in
-                guard !throwing else { return }
-                // How hard it was thrown, not just how far. A flick and a shove should
-                // not leave at the same speed.
-                let throwSpeed = hypot(value.predictedEndTranslation.width - value.translation.width,
-                                       value.predictedEndTranslation.height - value.translation.height)
-                let committed = abs(value.translation.width) > 100 || throwSpeed > 180
-                guard committed, trips.count > 1 else {
-                    withAnimation(.bouncy) { drag = .zero }
-                    withAnimation(.easeOut(duration: 0.4)) { reveal = 0 }
-                    return
-                }
-                // Carry the throw through: a harder swipe flies further and settles sooner.
-                // However gentle, it always travels far enough to clear the pack.
-                let effort = min(1.6, 0.35 + throwSpeed / 900)
-                let flung = value.predictedEndTranslation.width == 0
-                    ? value.translation.width * 3
-                    : value.predictedEndTranslation.width * 1.6
-                let exit = (flung < 0 ? -1 : 1) * max(abs(flung), 420)
-                throwing = true
-                // Flash of everything on the way out.
-                withAnimation(.easeOut(duration: 0.12)) { reveal = min(1, 0.4 + effort * 0.6) }
-                // Two steps, one after the other: first the card flies off while still on top,
-                // then it tucks in at the bottom. Run in one go, the second would cancel the first.
-                withAnimation(.interpolatingSpring(stiffness: 120 + effort * 130, damping: 18)) {
-                    drag = CGSize(width: exit, height: value.predictedEndTranslation.height * 0.6)
-                } completion: {
-                    withAnimation(.snappy(duration: 0.34 - Double(effort) * 0.12)) {
-                        topIndex += 1
-                        drag = .zero
-                        reveal = 0
-                    }
-                    throwing = false
-                }
-            }
     }
 }
 
@@ -149,31 +61,6 @@ func deckDrawOrder(count: Int, top: Int, limit: Int) -> [Int] {
     var drawn = (0..<min(count, limit)).map { (start + $0) % count }
     if count > limit { drawn[limit - 1] = (start + count - 1) % count }
     return drawn
-}
-
-// How far one card sits out of line in the pack.
-// In: the trip, and its depth (0 is the top card).
-// Out: a small angle and offset. The top card is straight; deeper cards sit higher and more
-// askew. The same trip at the same depth always gets the same answer, so the pack never
-// reshuffles itself while you look at it.
-private struct CardPlacement {
-    let angle: Double
-    let x: CGFloat
-    let y: CGFloat
-
-    init(trip: Trip, depth: Int) {
-        guard depth > 0 else {
-            angle = 0
-            x = 0
-            y = 0
-            return
-        }
-        var random = SeededRandom(seed: trip.textureSeed)
-        let spread = CGFloat(depth)
-        angle = (random.unit() * 2 - 1) * (2.5 + Double(depth) * 1.6)
-        x = (random.unit() * 2 - 1) * (7 + spread * 7)
-        y = -spread * 13 + (random.unit() * 2 - 1) * 5
-    }
 }
 
 // The dots under the pack, like a photo pager.
@@ -227,7 +114,6 @@ private struct DeckDots: View {
                     }
                     .onEnded { _ in gestureStart = nil }
             )
-            .animation(.snappy(duration: 0.2), value: index)
         }
         .frame(height: 22)
         .accessibilityLabel("Trip \(index + 1) of \(count)")

@@ -190,6 +190,10 @@ where they conflict.
     the card itself still opens the trip. The back is quiet brushed metal with a
     single faint prismatic seam across it, after the Siri icon in iOS 27. It stays a background:
     a scrim sits over it so the writing leads.
+33. **Static Metal cards.** This replaces the earlier card motion and lighting decisions.
+    A sunset print and luggage tag identify a trip. Only the top card in Deck shows a full
+    summary. Swipe horizontally either way to advance, or use the dots. Quick view and
+    Back switch immediately. No tilt tracking, animated lighting, throws or looping effects.
 
 On-device only. One user, local persistence, no account, no network.
 

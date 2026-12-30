@@ -1,12 +1,9 @@
 import SwiftUI
 
-// Ten palettes. All the card takes from one now is its accent; the rest of the card is the
-// same whichever you have.
+// A saved palette selects the bag accent and the card's print inks.
 enum CardPalette: String, CaseIterable {
     case oxblood, navy, forest, plum, slate, rust, teal, charcoal, ochre, bordeaux
 
-    // The card's accent. Its base never changes; this is the only thing that moves,
-    // and there are three of them, not ten. More than that and the set stops looking like a set.
     var neonAccent: Double {
         switch self {
         case .teal, .slate, .navy: 0.52        // cyan
@@ -17,25 +14,21 @@ enum CardPalette: String, CaseIterable {
 
 }
 
-// Three finishes for the metal print. The sheet is the same grey in all of them; what changes
-// is the colour of the light landing on it, so a shelf of cards looks like one set with each
-// card still its own.
 enum MetalFinish {
     case silver, titanium, champagne
 
-    // The two blooms that drift with the tilt.
-    var warm: Color {
+    var sun: Color {
         switch self {
-        case .silver: Color(hue: 0.93, saturation: 0.22, brightness: 0.9)
-        case .titanium: Color(hue: 0.73, saturation: 0.24, brightness: 0.9)
-        case .champagne: Color(hue: 0.10, saturation: 0.32, brightness: 0.94)
+        case .silver: Color(red: 1, green: 0.39, blue: 0.18)
+        case .titanium: Color(red: 0.68, green: 0.61, blue: 1)
+        case .champagne: Color(red: 1, green: 0.67, blue: 0.2)
         }
     }
-    var cool: Color {
+    var ridge: Color {
         switch self {
-        case .silver: Color(hue: 0.42, saturation: 0.2, brightness: 0.94)
-        case .titanium: Color(hue: 0.55, saturation: 0.3, brightness: 0.94)
-        case .champagne: Color(hue: 0.98, saturation: 0.2, brightness: 0.95)
+        case .silver: Color(red: 0.04, green: 0.49, blue: 0.45)
+        case .titanium: Color(red: 0.12, green: 0.26, blue: 0.83)
+        case .champagne: Color(red: 0.81, green: 0.18, blue: 0.24)
         }
     }
 
