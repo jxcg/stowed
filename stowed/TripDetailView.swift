@@ -21,23 +21,25 @@ struct TripDetailView: View {
             } else {
                 List {
                     VStack(alignment: .leading, spacing: 8) {
-                        TripPrint(name: trip.name)
+                        TripPrint(name: trip.name, caption: trip.startDate == nil ? nil : trip.archiveDates)
                         if onAddTrip != nil {
                             Text(trip.name).font(.largeTitle.width(.expanded))
                         }
-                        if trip.startDate != nil {
-                            Text(trip.archiveDates + " · " + trip.archiveNights).foregroundStyle(.secondary)
+                        if let summary = trip.tripSummary {
+                            Text(summary).foregroundStyle(.secondary)
                         }
-                        if trip.savedAt != nil { Text("Back home").foregroundStyle(.secondary) }
                     }
                     .padding(.bottom, 8)
                     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
                     if trip.savedAt == nil {
                         bags
                     } else if !trip.bags.isEmpty {
-                        NavigationLink("What I packed") {
+                        NavigationLink {
                             packedList(trip.bags)
+                        } label: {
+                            Text("What I packed").font(.headline)
                         }
+                        .listRowBackground(Color.clear)
                     }
                     Section {
                         if trip.hasStartedReturn {
@@ -57,20 +59,23 @@ struct TripDetailView: View {
                                 }
                             }
                         } else if trip.itemCount > 0 && trip.savedAt == nil {
-                            Button("Start return check", systemImage: "airplane.arrival") { isStartingReturn = true }
+                            JourneyButton(title: "Start return check") { isStartingReturn = true }
                         }
-                        if trip.savedAt == nil {
-                            Button("I’m back home") { saving = true }
-                        } else if let onAddTrip {
-                            Button("Start a new trip", action: onAddTrip)
+                        if trip.savedAt != nil, let onAddTrip {
+                            JourneyButton(title: "Start a new trip", action: onAddTrip)
                         }
-                        if trip.savedAt != nil {
-                            Button("Reopen trip") { setSaved(nil) }
+                        Button {
+                            if trip.savedAt == nil { saving = true } else { setSaved(nil) }
+                        } label: {
+                            Text(trip.savedAt == nil ? "I’m back home" : "Reopen trip")
+                                .font(.headline).frame(maxWidth: .infinity)
                         }
                     }
+                    .listRowBackground(Color.clear)
                 }
             }
         }
+        .scrollContentBackground(.hidden).background(Color.journeyPaper)
         .navigationTitle(onAddTrip == nil ? trip.name : "Stowed")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an item")
         .confirmationDialog("Save your keepsake?", isPresented: $saving, titleVisibility: .visible) {
@@ -141,14 +146,15 @@ private extension TripDetailView {
     }
 
     var bags: some View {
-        Section("My bags") {
+        Section {
             ForEach(trip.bags) { bag in
                 NavigationLink { BagDetailView(bag: bag) } label: {
                     HStack {
                         Text(bag.emoji)
-                        Text(bag.name)
+                        Text(bag.name).font(.headline)
                         Spacer()
-                        Text("\(bag.items.reduce(0) { $0 + $1.quantity })").foregroundStyle(.secondary)
+                        Text("^[\(bag.items.reduce(0) { $0 + $1.quantity }) items](inflect: true)")
+                            .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
                 .swipeActions {
@@ -156,10 +162,21 @@ private extension TripDetailView {
                     Button("Rename", systemImage: "pencil") { bagToEdit = bag }
                 }
             }
-            if onAddTrip != nil || trip.bags.isEmpty {
-                Button(trip.bags.isEmpty ? "Add your first bag" : "Add bag", systemImage: "plus") { isAdding = true }
+            if trip.bags.isEmpty {
+                JourneyButton(title: "Add your first bag") { isAdding = true }
+            }
+        } header: {
+            HStack {
+                Text("My bags").font(.title3.bold()).foregroundStyle(Color.primary)
+                Spacer()
+                if onAddTrip != nil && !trip.bags.isEmpty {
+                    Button { isAdding = true } label: {
+                        Text("Add bag").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                }
             }
         }
+        .listRowBackground(Color.clear)
     }
 
     // The bag IS the answer. Bold it. Tap opens that bag.

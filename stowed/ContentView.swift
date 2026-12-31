@@ -44,6 +44,7 @@ struct ContentView: View {
                 tripsPath = NavigationPath([trip])
             }
         }
+        .tint(.journeyInk)
     }
 }
 
@@ -119,16 +120,18 @@ private struct TripsLibraryView: View {
     @ViewBuilder private var library: some View {
         if trips.isEmpty {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    TripPrint(name: "Lake District")
-                    Text("Where are you going?").font(.title2.bold())
+                VStack(spacing: 16) {
+                    TripPrint(name: "Lake District", caption: "A weekend away")
+                    Text("Where are you going?").font(.title2.weight(.semibold).width(.expanded))
+                        .padding(.top, 14)
                     Text("Pack by bag, find what you need and check it all before you head home.")
-                        .foregroundStyle(.secondary)
-                    Button(action: onAdd) { Text("Create a trip").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large).tint(.primary)
+                        .foregroundStyle(.secondary).padding(.horizontal, 10)
+                    JourneyButton(title: "Create a trip", action: onAdd).padding(.top, 18)
                 }
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: 520).padding(20)
             }
+            .frame(maxWidth: .infinity).background(Color.journeyPaper)
         } else if view == .journey, let trip = Trip.featured(in: trips, today: today) {
             TripDetailView(trip: trip, onAddTrip: onAdd).id(trip.id)
         } else {
@@ -209,15 +212,16 @@ private struct TripForm: View {
                             .onChange(of: startDate) { _, start in endDate = max(start, endDate) }
                         DatePicker("End", selection: $endDate, in: startDate..., displayedComponents: .date)
                     }
-                    TripPrint(name: trimmedName)
+                    TripPrint(name: trimmedName, caption: trimmedName.isEmpty ? nil : trimmedName)
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                 }
                 Section {
-                    Button("Create trip", action: createTrip)
+                    JourneyButton(title: "Create trip", action: createTrip)
                         .disabled(trimmedName.isEmpty)
                 }
             }
+            .scrollContentBackground(.hidden).background(Color.journeyPaper)
             .navigationTitle("Where to?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

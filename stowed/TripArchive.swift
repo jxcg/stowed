@@ -18,15 +18,7 @@ struct TripArchive: View {
         }
 
         List {
-            Picker("Year", selection: $year) {
-                Text("All years").tag(nil as Int?)
-                ForEach(years, id: \.self) { value in
-                    Text(String(value)).tag(value as Int?)
-                }
-            }
-            .pickerStyle(.menu)
-
-            Section(matches.count == 1 ? "1 trip" : "\(matches.count) trips") {
+            Section {
                 if matches.isEmpty {
                     Text("No matching trips.")
                     Button("Clear filters") {
@@ -40,13 +32,15 @@ struct TripArchive: View {
                             Image(trip.artworkName)
                                 .resizable()
                                 .scaledToFill()
-                                .frame(width: 64, height: 64)
-                                .clipShape(.rect(cornerRadius: 10))
+                                .frame(width: 78, height: 54)
+                                .clipShape(.rect(cornerRadius: 6))
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(trip.name).font(.headline)
-                                Text(trip.archiveDates)
-                                Text(trip.archiveNights + (trip.savedAt == nil ? "" : " · Saved"))
+                                Text(trip.name).font(.headline.width(.expanded))
+                                Text(trip.archiveDates).foregroundStyle(.secondary)
+                                if let summary = trip.tripSummary {
+                                    Text(summary).foregroundStyle(.secondary)
+                                }
                             }
                             .font(.subheadline)
                             .accessibilityElement(children: .combine)
@@ -56,8 +50,23 @@ struct TripArchive: View {
                         Button("Delete", systemImage: "trash", role: .destructive) { onDelete(trip) }
                     }
                 }
+            } header: {
+                HStack {
+                    Text("^[\(matches.count) trips](inflect: true)")
+                    Spacer()
+                    Picker("Year", selection: $year) {
+                        Text("All years").tag(nil as Int?)
+                        ForEach(years, id: \.self) { value in
+                            Text(String(value)).tag(value as Int?)
+                        }
+                    }
+                    .pickerStyle(.menu).labelsHidden()
+                }
             }
+            .listRowBackground(Color.clear)
         }
+        .scrollContentBackground(.hidden)
+        .background(Color.journeyPaper)
         .navigationTitle("All trips")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Place or date")
     }
@@ -91,22 +100,59 @@ extension Trip {
         return Date.IntervalFormatStyle().day().month().year().format(startDate..<endDate)
     }
 
-    var archiveNights: String {
-        guard let startDate, let endDate else { return "Nights unknown" }
+    var tripSummary: String? {
+        let status = savedAt == nil ? nil : "Back home"
+        guard let startDate, let endDate else { return status }
         let calendar = Calendar.current
         let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: startDate),
                                            to: calendar.startOfDay(for: endDate)).day ?? 0
-        return days <= 0 ? "Day trip" : days == 1 ? "1 night" : "\(days) nights"
+        let duration = days <= 0 ? "Day trip" : days == 1 ? "1 night" : "\(days) nights"
+        return status.map { duration + " · " + $0 } ?? duration
+    }
+}
+
+extension Color {
+    static let journeyPaper = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? .systemBackground : UIColor(red: 0.985, green: 0.98, blue: 0.965, alpha: 1)
+    })
+    static let journeyInk = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ? UIColor(red: 0.51, green: 0.84, blue: 0.75, alpha: 1)
+            : UIColor(red: 0.06, green: 0.31, blue: 0.28, alpha: 1)
+    })
+}
+
+struct JourneyButton: View {
+    let title: LocalizedStringKey
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).font(.headline).foregroundStyle(Color(uiColor: .systemBackground))
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent).controlSize(.large)
+        .listRowBackground(Color.clear).listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets())
     }
 }
 
 struct TripPrint: View {
     let name: String
+    var caption: String? = nil
 
     var body: some View {
-        Image(Trip.artwork(for: name))
-            .resizable().scaledToFit()
-            .clipShape(.rect(cornerRadius: 12))
-            .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 7) {
+            Image(Trip.artwork(for: name))
+                .resizable().scaledToFit().accessibilityHidden(true)
+            if let caption {
+                Text(caption).font(.footnote).foregroundStyle(.black.opacity(0.8))
+                    .padding(.horizontal, 3).padding(.bottom, 3)
+            }
+        }
+        .padding(8)
+        .background(.white.shadow(.drop(color: .black.opacity(0.15), radius: 5, y: 3)))
+        .rotationEffect(.degrees(-2))
+        .frame(maxWidth: 500)
+        .padding(.horizontal, 6).padding(.vertical, 14)
     }
 }
