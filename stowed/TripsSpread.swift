@@ -79,7 +79,7 @@ struct TripSpreadPanel: View {
             if !bags.isEmpty {
                 section("BAGS") {
                     ForEach(bags.prefix(Self.maxBags)) { bag in
-                        row(Text(bag.emoji), bag.name, trailing: "\(bag.items.count)")
+                        row(bag.icon(size: 24), bag.name, trailing: "\(bag.items.count)")
                     }
                     if bags.count > Self.maxBags {
                         Text("+\(bags.count - Self.maxBags) more").font(.footnote).foregroundStyle(.secondary)
@@ -126,8 +126,8 @@ struct TripSpreadPanel: View {
     }
 
     // mark | name ......... count or day
-    private func row(_ mark: Text, _ name: String, trailing: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+    private func row(_ mark: some View, _ name: String, trailing: String) -> some View {
+        HStack(spacing: 10) {
             mark.frame(width: 24)
             Text(name).lineLimit(1)
             Spacer(minLength: 8)

@@ -26,7 +26,10 @@ struct ReturnView: View {
                 }
                 ForEach(trip.bags) { bag in
                     if !bag.items.isEmpty {
-                        Text("\(bag.emoji) \(bag.name)").font(.headline)
+                        HStack {
+                            bag.icon(size: 32)
+                            Text(bag.name).font(.headline)
+                        }
                         LazyVGrid(columns: columns, spacing: 12) {
                             ForEach(bag.itemsInPackingOrder) { item in
                                 ItemTile(item: item)
@@ -52,7 +55,7 @@ struct ReturnView: View {
     }
 }
 
-// Big emoji, name, count badge. Tap ticks. Long press for not-returning and quantity.
+// Icon, name, count badge. Tap ticks. Long press for not-returning and quantity.
 private struct ItemTile: View {
     @Environment(\.modelContext) private var context
     let item: Item
@@ -64,7 +67,7 @@ private struct ItemTile: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Text(item.emoji).font(.system(size: 40))
+            item.icon(size: 48)
             Text(item.name).font(.caption).lineLimit(1)
         }
         .frame(maxWidth: .infinity)

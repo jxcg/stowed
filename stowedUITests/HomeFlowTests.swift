@@ -38,7 +38,14 @@ final class HomeFlowTests: XCTestCase {
         app.launchArguments = ["-tripsView", "stack", "-bagView", "NO"]
         app.launch()
 
-        createTripWithBagAndItem(app)
+        let names = createTripWithBagAndItem(app, firstItem: "Camera")
+        app.staticTexts[names.item].firstMatch.tap()
+        let symbol = app.textFields["Emoji"]
+        symbol.tap()
+        symbol.typeText("⭐")
+        app.buttons["Save"].tap()
+        app.staticTexts[names.item].firstMatch.tap()
+        XCTAssertEqual(symbol.value as? String, "⭐")
         XCUIDevice.shared.press(.home)
     }
 

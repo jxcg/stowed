@@ -68,7 +68,7 @@ private struct PackedBack: View {
                         ForEach(trip.bags) { bag in
                             if !bag.items.isEmpty {
                                 LazyVStack(alignment: .leading, spacing: 6) {
-                                    Text("\(bag.emoji) \(bag.name)")
+                                    Text(bag.name)
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(.secondary)
                                     ForEach(bag.itemsInPackingOrder) { item in
@@ -95,7 +95,7 @@ private struct PackedBack: View {
 
     private func row(_ item: Item) -> some View {
         HStack(spacing: 8) {
-            Text(item.emoji).saturation(item.returning ? 1 : 0)
+            item.icon(size: 22).saturation(item.returning ? 1 : 0)
             Text(item.name).font(.subheadline).lineLimit(1)
             if item.quantity > 1 {
                 Text("×\(item.quantity)").font(.caption).foregroundStyle(.secondary).monospacedDigit()

@@ -34,10 +34,10 @@ private struct ReturnStandItem: View {
 
     var body: some View {
         if let item {
-            // A short window (large text, a small display) drops the big emoji before it clips.
+            // A short window drops the illustration before it clips.
             ViewThatFits(in: .vertical) {
-                ReturnStandItemDetails(item: item, showsEmoji: true)
-                ReturnStandItemDetails(item: item, showsEmoji: false)
+                ReturnStandItemDetails(item: item, showsIcon: true)
+                ReturnStandItemDetails(item: item, showsIcon: false)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("currentItem")
@@ -53,19 +53,19 @@ private struct ReturnStandItem: View {
 
 private struct ReturnStandItemDetails: View {
     let item: Item
-    let showsEmoji: Bool
+    let showsIcon: Bool
 
     var body: some View {
         VStack {
-            if showsEmoji {
-                Text(item.emoji).font(.largeTitle.scaled(by: 2.8))
+            if showsIcon {
+                item.icon(size: 112)
             }
             Text(item.name).font(.largeTitle).bold().multilineTextAlignment(.center)
             if item.quantityComingHome > 1 {
                 Text("× \(item.quantityComingHome)").font(.title2).monospacedDigit().foregroundStyle(.secondary)
             }
             if let bag = item.bag {
-                Text("\(bag.emoji) \(bag.name)").font(.headline).foregroundStyle(.secondary)
+                Text(bag.name).font(.headline).foregroundStyle(.secondary)
             }
         }
     }

@@ -85,8 +85,7 @@ private struct PackedItem: View {
     var body: some View {
         Button { onTap(item) } label: {
             VStack(spacing: 3) {
-                Text(item.emoji)
-                    .font(.system(size: 38))
+                item.icon(size: 46)
                     .saturation(item.returning ? 1 : 0)
                     .overlay(alignment: .bottomTrailing) {
                         if checking, confirmed {
