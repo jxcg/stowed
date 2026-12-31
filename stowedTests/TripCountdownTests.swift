@@ -14,6 +14,20 @@ import Testing
         calendar.date(from: DateComponents(year: 2026, month: 11, day: day, hour: hour))!
     }
 
+    @Test func homeShowsTheCurrentTripThenTheNextThenTheLatestKeepsake() {
+        let current = Trip(name: "Tokyo", startDate: day(2), endDate: day(10))
+        let next = Trip(name: "Tokyo", startDate: day(14), endDate: day(15))
+        let later = Trip(name: "Kyoto", startDate: day(19))
+        let trips = [later, next, current]
+        #expect(Trip.featured(in: trips, today: day(7)) === current)
+        #expect(Trip.featured(in: trips, today: day(11)) === next)
+        current.savedAt = day(8)
+        #expect(Trip.featured(in: trips, today: day(9)) === next)
+        later.savedAt = day(20)
+        next.savedAt = day(16)
+        #expect(Trip.featured(in: trips, today: day(21)) === later)
+    }
+
     // A trip from the 10th to the 16th: seven days.
     private func line(on today: Date) -> String {
         Trip(name: "Lisbon", startDate: day(10), endDate: day(16)).countdown(on: today, calendar: calendar)

@@ -8,6 +8,7 @@ final class Trip {
     var startDate: Date?
     var endDate: Date?
     var createdAt: Date
+    var savedAt: Date?
     // nil = return check not started yet (decision 15).
     var returnStartedAt: Date?
     // Card look, picked once at creation and kept (decisions 20, 21). Stored as raw strings so
@@ -47,7 +48,10 @@ final class Trip {
 
     // Same matching Finder uses: ignores case and accents, partial words hit.
     func items(matching query: String) -> [Item] {
-        items.filter { $0.name.localizedStandardContains(query) }
+        items.filter {
+            $0.name.localizedStandardContains(query) || $0.note.localizedStandardContains(query)
+                || $0.bag?.name.localizedStandardContains(query) == true
+        }
     }
 
     // Where today sits against the trip, for the open-book page (#117).

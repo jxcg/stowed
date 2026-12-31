@@ -1,10 +1,34 @@
 import XCTest
 
-// Three small flows. Each does one job, asserts only what it set up, and leaves
+// Each flow does one job, asserts only what it set up, and leaves
 // no cleanup behind: names carry a unique suffix, so leftovers from earlier runs
 // cannot break a later run. The logic under the screens is covered by the unit
 // tests in stowedTests; these cover what only a running app can.
 final class HomeFlowTests: XCTestCase {
+
+    @MainActor
+    func testKeepsakeSurvivesRelaunchAndReopensFromArchive() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-tripsView", "journey", "-bagView", "NO"]
+        app.launch()
+        let names = createTripWithBagAndItem(app)
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["I’m back home"].tap()
+        app.buttons["Save keepsake"].tap()
+        XCTAssertTrue(app.buttons["What I packed"].waitForExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        app.buttons["All trips"].tap()
+        app.searchFields.firstMatch.tap()
+        app.searchFields.firstMatch.typeText(names.trip)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", names.trip)).firstMatch.tap()
+        app.buttons["What I packed"].tap()
+        XCTAssertTrue(app.staticTexts["\(names.item) × 1"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Reopen trip"].tap()
+        XCTAssertTrue(app.staticTexts[names.bag].waitForExistence(timeout: 5))
+    }
 
     // Creating a trip, a bag, and an item, end to end.
     @MainActor

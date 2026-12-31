@@ -170,6 +170,9 @@ private func makeTrip(items count: Int, in context: ModelContext) -> (Trip, Bag)
         let found = trip.items(matching: "char")
         #expect(found.map(\.name) == ["Phone Charger"])
         #expect(found.first?.bag === bag)
+        found.first?.note = "Side pocket"
+        #expect(trip.items(matching: "pocket").map(\.name) == ["Phone Charger"])
+        #expect(trip.items(matching: "suitcase").count == 2)
         #expect(trip.items(matching: "ZZZ").isEmpty)
     }
 
