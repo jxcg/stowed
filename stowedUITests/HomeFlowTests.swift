@@ -10,7 +10,7 @@ final class HomeFlowTests: XCTestCase {
     func testKeepsakeSurvivesRelaunchAndReopensFromArchive() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-tripsView", "journey", "-bagView", "NO"]
+        app.launchArguments = ["-tripsView", "journey"]
         app.launch()
         let names = createTripWithBagAndItem(app)
         app.navigationBars.buttons.firstMatch.tap()
@@ -35,7 +35,7 @@ final class HomeFlowTests: XCTestCase {
     func testCreateTripBagAndItem() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-tripsView", "stack", "-bagView", "NO"]
+        app.launchArguments = ["-tripsView", "stack"]
         app.launch()
 
         let names = createTripWithBagAndItem(app, firstItem: "Camera")
@@ -92,7 +92,7 @@ final class HomeFlowTests: XCTestCase {
     func testDataSurvivesImmediateTermination() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-tripsView", "stack", "-bagView", "NO"]
+        app.launchArguments = ["-tripsView", "stack"]
         app.launch()
         let names = createTripWithBagAndItem(app)
 
@@ -114,17 +114,20 @@ final class HomeFlowTests: XCTestCase {
     func testReturnCheckOneAtATime() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        // The add row only exists in the list presentation of a bag.
-        app.launchArguments = ["-tripsView", "stack", "-bagView", "NO"]
+        app.launchArguments = ["-tripsView", "stack"]
         app.launch()
         let suffix = UUID().uuidString.prefix(8)
         let first = "Aaa \(suffix)"
         let second = "Bbb \(suffix)"
-        createTripWithBagAndItem(app, firstItem: first, secondItem: second)
+        let names = createTripWithBagAndItem(app, firstItem: first, secondItem: second)
 
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["Start return check"].tap()
         app.buttons["Re-import everything I packed"].tap()
+        app.staticTexts[names.bag].tap()
+        app.buttons["Confirm \(first)"].tap()
+        app.buttons["Uncheck \(first)"].tap()
+        app.navigationBars.buttons.firstMatch.tap()
         let returnLink = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Return check")).firstMatch
         XCTAssertTrue(returnLink.waitForExistence(timeout: 10))
         returnLink.tap()

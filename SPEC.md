@@ -35,7 +35,7 @@ am bringing them back."*
 - Users can determine what they packed and which bag contains it.
 - One inventory, reused for both outbound and return verification.
 - Items can be added and removed during the trip.
-- Both a **list view** and a **visual suitcase/bag view** of the same information.
+- Every bag opens directly to its packing list.
 - System emoji alongside user-written item descriptions.
 - Fun, clean, predominantly visual interface with fast performance.
 - Visual design guidance lives in `DESIGN.md`.
@@ -145,11 +145,8 @@ where they conflict.
 25. **New-trip presets.** Chips above the name field: your previous trip names first, then a
     short curated list of cities, deduplicated and capped at eight. Tapping one fills the name
     only; typing still works. No network, no place search.
-26. **Visual bag view.** A bag screen toggle between the list and a drawn bag: the trip's
-    palette, grain and texture in a suitcase shape with a handle and latches, items as emoji
-    inside. Same data, no new model fields. During the return check, tapping an item ticks it;
-    confirmed is told apart by opacity, a tick glyph, sitting upright rather than tilted, and a
-    ring, so colour is never the only signal.
+26. **One packing list.** Tap an item's name to edit it. During the return check,
+    tap the circle beside a returning item to check or uncheck it.
 27. **Trips are ordered most recent first** in both views: the newest trip is the top card of
     the deck and the first card of the stack, the oldest is at the bottom. The deck draws the
     pack imperfectly, each card behind the top one offset and angled by an amount fixed to that
@@ -171,9 +168,7 @@ where they conflict.
     highlights, subtle rim colour and existing divider choices remain.
 29. **Wallet and fan are removed.** The trips screen is Stack or Deck. A previously saved
     Wallet or Fan preference falls back to Deck; supported choices remain remembered.
-30. **The visual bag keeps its own ground and rim.** Pale blue into lavender by day, deep
-    indigo by night, with cyan, violet or magenta accents. Removing Passport must not change
-    this shared bag styling. Existing trips, bags, items, return records and legacy stored
+30. **Keep saved data.** Existing trips, bags, items, return records and legacy stored
     card attributes are retained; this presentation cleanup makes no storage migration.
 31. **Only the light moves, not the card.** With the motion effect on the lighting shifts, but
     the card does not rotate: it is part of the phone, and the phone is already moving.
@@ -235,8 +230,6 @@ denominator together.
 Trips page (three layouts, decision 18) → trip: bags plus a Return section → bag: rows with
 stepper and note → return check: tile grid, start with re-import or fresh → search across
 the trip that returns the containing bag.
-
-The visual suitcase/bag view is confirmed scope but remains **blocked on `DESIGN.md`**.
 
 ---
 
@@ -324,7 +317,6 @@ Not started. One item at a time, each tracked as its own issue.
 | 6 | Outbound check flow, including finish/close | |
 | 7 | Search / locate an item | |
 | 8 | Return check, "not returning" marking, completion state | Completes the first journey |
-| 9 | Visual suitcase/bag view | **Blocked on `DESIGN.md`** |
 
 Items 0–8 shipped as **v0.1.0** on 2026-09-18.
 

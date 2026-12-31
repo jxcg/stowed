@@ -5,8 +5,6 @@ import SwiftUI
 struct BagDetailView: View {
     @Environment(\.modelContext) private var context
     let bag: Bag
-    // Same items, two presentations (decision 26). Remembered across bags and launches.
-    @AppStorage("bagView") private var visual = false
     @State private var newName = ""
     @State private var itemToEdit: Item?
     @State private var deleteFailed = false
@@ -15,41 +13,6 @@ struct BagDetailView: View {
     private var trimmedNewName: String { newName.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
-        Group {
-            if visual { visualBag } else { list }
-        }
-        .navigationTitle(bag.name)
-        .toolbar {
-            Picker("View", selection: $visual) {
-                Label("List", systemImage: "list.bullet").tag(false)
-                Label("Bag", systemImage: "bag.fill").tag(true)
-            }
-            .pickerStyle(.segmented)
-        }
-        .sheet(item: $itemToEdit) { ItemForm(item: $0) }
-        .alert("Couldn’t delete", isPresented: $deleteFailed) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text("Nothing was removed. Please try again.")
-        }
-    }
-
-    // Tap an item to edit it, or to tick it off once the return check has started.
-    private var visualBag: some View {
-        ScrollView {
-            BagVisualView(bag: bag) { item in
-                if bag.trip?.hasStartedReturn == true, item.returning {
-                    item.toggleReturnConfirmed()
-                    context.saveNow()
-                } else {
-                    itemToEdit = item
-                }
-            }
-            .padding()
-        }
-    }
-
-    private var list: some View {
         List {
             if bag.items.isEmpty {
                 ContentUnavailableView(
@@ -84,6 +47,13 @@ struct BagDetailView: View {
                 }
             }
         }
+        .navigationTitle(bag.name)
+        .sheet(item: $itemToEdit) { ItemForm(item: $0) }
+        .alert("Couldn’t delete", isPresented: $deleteFailed) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Nothing was removed. Please try again.")
+        }
     }
 
     private func addItem() {
@@ -101,18 +71,23 @@ private struct ItemRow: View {
     @Environment(\.modelContext) private var context
     let item: Item
     let onTap: () -> Void
-    // The bag view shows ticks during the return check, so the list shows them too.
-    private var checking: Bool { item.bag?.trip?.hasStartedReturn ?? false }
-
     var body: some View {
         HStack {
+            if item.bag?.trip?.hasStartedReturn == true, item.returning {
+                Button {
+                    item.toggleReturnConfirmed()
+                    context.saveNow()
+                } label: {
+                    Image(systemName: item.isReturnConfirmed ? "checkmark.circle.fill" : "circle")
+                        .foregroundStyle(item.isReturnConfirmed ? Color.accentColor : Color.secondary)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.isReturnConfirmed ? "Uncheck \(item.name)" : "Confirm \(item.name)")
+            }
             Button(action: onTap) {
                 HStack {
-                    if checking, item.returning {
-                        Image(systemName: item.isReturnConfirmed ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(item.isReturnConfirmed ? Color.accentColor : Color.secondary)
-                            .accessibilityLabel(item.isReturnConfirmed ? "Confirmed" : "Not yet verified")
-                    }
                     item.icon(size: 30).saturation(item.returning ? 1 : 0)
                     VStack(alignment: .leading) {
                         Text(item.name)
