@@ -27,6 +27,17 @@ private func makeTrip(items count: Int, in context: ModelContext) -> (Trip, Bag)
 
 @Suite struct ReturnQueue {
 
+    @Test func returnCountCannotExceedWhatIsPacked() {
+        let item = Item(name: "Socks", emoji: "🧦", quantity: 3)
+        item.returnQuantity = 2
+        item.changeQuantity(by: -2)
+        #expect(item.quantityComingHome == 1)
+        item.changeQuantity(by: 2)
+        #expect(item.quantityComingHome == 1)
+        item.returnQuantity = 4 // A previously saved count.
+        #expect(item.quantityComingHome == 3)
+    }
+
     @Test func queueHoldsOnlyWhatIsStillToConfirmInPackingOrder() throws {
         let context = try makeContext()
         let (trip, bag) = makeTrip(items: 0, in: context)
@@ -246,4 +257,3 @@ private func makeTrip(items count: Int, in context: ModelContext) -> (Trip, Bag)
         }
     }
 }
-

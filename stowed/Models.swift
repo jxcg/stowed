@@ -234,11 +234,13 @@ final class Item {
 
     // Floor of 1. Item with count of zero means "delete it".
     func changeQuantity(by delta: Int) {
-        quantity = max(1, quantity + delta)
+        let next = max(1, quantity + delta)
+        if returnQuantity != nil { returnQuantity = min(quantityComingHome, next) }
+        quantity = next
     }
 
     // What is coming home. nil returnQuantity = same as packed.
-    var quantityComingHome: Int { returnQuantity ?? quantity }
+    var quantityComingHome: Int { min(returnQuantity ?? quantity, quantity) }
 
     var isReturnConfirmed: Bool { returnConfirmedAt != nil }
 
