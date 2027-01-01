@@ -59,6 +59,7 @@ struct PackingIcon: View {
     var emoji: String = ""
     var fallback = EmojiGuess.itemFallback
     var size: CGFloat = 28
+    @AppStorage("showIcons") private var showIcons = false
 
     private static let artwork: [String: ImageResource] = [
         "🎒": .packBackpack, "🧳": .packSuitcase, "🛍️": .packDuffel, "👜": .packTote,
@@ -68,17 +69,19 @@ struct PackingIcon: View {
     ]
 
     var body: some View {
-        let suggested = EmojiGuess.guess(for: name, fallback: fallback)
-        let symbol = emoji.isEmpty ? suggested : emoji
-        Group {
-            if symbol == suggested, let image = Self.artwork[symbol] {
-                Image(image).resizable().scaledToFit()
-            } else {
-                Text(symbol).font(.system(size: size * 0.8))
+        if showIcons {
+            let suggested = EmojiGuess.guess(for: name, fallback: fallback)
+            let symbol = emoji.isEmpty ? suggested : emoji
+            Group {
+                if symbol == suggested, let image = Self.artwork[symbol] {
+                    Image(image).resizable().scaledToFit()
+                } else {
+                    Text(symbol).font(.system(size: size * 0.8))
+                }
             }
+            .frame(width: size, height: size)
+            .accessibilityHidden(symbol == suggested)
         }
-        .frame(width: size, height: size)
-        .accessibilityHidden(symbol == suggested)
     }
 }
 

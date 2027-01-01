@@ -217,6 +217,7 @@ private struct BagForm: View {
     @State private var name: String
     @State private var emoji: String
     @State private var lastGuess = ""
+    @AppStorage("showIcons") private var showIcons = false
 
     init(trip: Trip, bag: Bag?) {
         self.trip = trip
@@ -231,10 +232,12 @@ private struct BagForm: View {
         NavigationStack {
             Form {
                 HStack {
-                    EmojiField(emoji: $emoji, name: name, fallback: EmojiGuess.bagFallback)
+                    if showIcons { EmojiField(emoji: $emoji, name: name, fallback: EmojiGuess.bagFallback) }
                     TextField("Bag name", text: $name)
                         .onChange(of: name) { _, new in
-                            // Only overwrite our own guess. Anything the user typed stays.
+                            // Only overwrite our own guess. Anything the user typed stays, and so
+                            // does a saved icon they can't see changing.
+                            guard bag == nil || showIcons else { return }
                             let guess = EmojiGuess.guess(for: new, fallback: "")
                             if emoji.isEmpty || emoji == lastGuess { emoji = guess }
                             lastGuess = guess

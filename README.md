@@ -13,8 +13,8 @@ means it's packed—there's no second checklist to tick off.
 
 ## Find things without unpacking everything
 
-Search for an item to see which bag holds it. Browse a simple list or switch to a visual
-bag filled with your items' emoji. Move things between bags as your trip changes.
+Search for an item to see which bag holds it. Every bag opens to one simple list. Prefer
+pictures? Turn on Show icons. Move things between bags as your trip changes.
 
 ## Check what's coming home
 

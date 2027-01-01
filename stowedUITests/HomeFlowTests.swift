@@ -35,18 +35,53 @@ final class HomeFlowTests: XCTestCase {
     func testCreateTripBagAndItem() {
         continueAfterFailure = false
         let app = XCUIApplication()
-        app.launchArguments = ["-tripsView", "stack"]
+        app.launchArguments = ["-tripsView", "stack", "-showIcons", "YES"]
         app.launch()
 
         let names = createTripWithBagAndItem(app, firstItem: "Camera")
-        app.staticTexts[names.item].firstMatch.tap()
+        app.descendants(matching: .any)[names.item].firstMatch.tap()
         let symbol = app.textFields["Emoji"]
         symbol.tap()
         symbol.typeText("⭐")
         app.buttons["Save"].tap()
-        app.staticTexts[names.item].firstMatch.tap()
+        app.descendants(matching: .any)[names.item].firstMatch.tap()
         XCTAssertEqual(symbol.value as? String, "⭐")
         XCUIDevice.shared.press(.home)
+    }
+
+    // #139: a hidden icon must not change behind the user's back.
+    @MainActor
+    func testRenamingABagKeepsItsHiddenIcon() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-tripsView", "stack", "-showIcons", "NO"]
+        app.launch()
+        let trip = "Trip \(UUID().uuidString.prefix(8))"
+        app.tabBars.buttons["Trips"].tap()
+        app.buttons["Add trip"].tap()
+        app.textFields["Trip name"].tap()
+        app.textFields["Trip name"].typeText(trip)
+        app.buttons["Create trip"].tap()
+        app.buttons["Add your first bag"].tap()
+        let name = app.textFields["Bag name"]
+        name.tap()
+        name.typeText("Backpack 2")
+        app.buttons["Save"].tap()
+
+        app.staticTexts["Backpack 2"].swipeLeft()
+        app.buttons["Rename"].tap()
+        name.tap()
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "Weekend")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["Weekend"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments = ["-tripsView", "stack", "-showIcons", "YES"]
+        app.launch()
+        app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", trip)).firstMatch.tap()
+        app.staticTexts["Weekend"].swipeLeft()
+        app.buttons["Rename"].tap()
+        XCTAssertEqual(app.textFields["Emoji"].value as? String, "🎒")
     }
 
     @MainActor
@@ -105,7 +140,7 @@ final class HomeFlowTests: XCTestCase {
         card.tap()
         XCTAssertTrue(app.staticTexts[names.bag].waitForExistence(timeout: 10), "bag lost after termination")
         app.staticTexts[names.bag].tap()
-        XCTAssertTrue(app.staticTexts[names.item].waitForExistence(timeout: 10), "item lost after termination")
+        XCTAssertTrue(app.descendants(matching: .any)[names.item].waitForExistence(timeout: 10), "item lost after termination")
         XCUIDevice.shared.press(.home)
     }
 
@@ -181,11 +216,11 @@ final class HomeFlowTests: XCTestCase {
         addField.tap()
         addField.typeText(itemName)
         app.buttons["Add"].tap()
-        XCTAssertTrue(app.staticTexts[itemName].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)[itemName].waitForExistence(timeout: 10))
         if let secondItem {
             addField.typeText(secondItem)
             app.buttons["Add"].tap()
-            XCTAssertTrue(app.staticTexts[secondItem].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.descendants(matching: .any)[secondItem].waitForExistence(timeout: 10))
         }
         return (tripName, bagName, itemName)
     }

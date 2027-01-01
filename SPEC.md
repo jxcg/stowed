@@ -77,7 +77,8 @@ am bringing them back."*
 9. **Emoji is guessed from the name** via a small built-in English word list, with a tap on
    the emoji to override from the keyboard. Fallback when nothing matches: 🧳 for a bag,
    📦 for an item. (Partially resolves the OPEN "exact item-entry method": entry is a name
-   field; the emoji takes no extra effort.)
+   field; the emoji takes no extra effort.) Icons are hidden unless **Show icons** is on;
+   the saved emoji is kept either way.
 10. **"Not returning" is reversible**, set and cleared by a swipe action on the item. A marked
     item shows its emoji in greyscale.
 11. **In scope for v1 beyond the brief:** rename bags and items; move an item to another bag

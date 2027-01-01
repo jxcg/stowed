@@ -100,6 +100,7 @@ private struct ItemRow: View {
                     }
                     Spacer()
                 }
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -126,6 +127,7 @@ private struct ItemForm: View {
     @State private var note: String
     @State private var emoji: String
     @State private var bag: Bag?
+    @AppStorage("showIcons") private var showIcons = false
 
     init(item: Item) {
         self.item = item
@@ -142,14 +144,14 @@ private struct ItemForm: View {
         NavigationStack {
             Form {
                 HStack {
-                    EmojiField(emoji: $emoji, name: name, fallback: EmojiGuess.itemFallback)
+                    if showIcons { EmojiField(emoji: $emoji, name: name, fallback: EmojiGuess.itemFallback) }
                     TextField("Item name", text: $name)
                 }
                 TextField("Note, e.g. 1x white, 3x black", text: $note)
                 if bagsInTrip.count > 1 {
                     Picker("Bag", selection: $bag) {
                         ForEach(bagsInTrip) { candidate in
-                            Text("\(candidate.emoji) \(candidate.name)").tag(Optional(candidate))
+                            Text(showIcons ? "\(candidate.emoji) \(candidate.name)" : candidate.name).tag(Optional(candidate))
                         }
                     }
                 }
