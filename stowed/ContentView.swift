@@ -63,7 +63,7 @@ private struct TripsLibraryView: View {
     @AppStorage("showIcons") private var showIcons = false
     @State private var tripToDelete: Trip?
     @State private var deleteFailed = false
-    // The deck's top card, shared with the fold panel.
+    // The deck's top card, shared with the panel beside it.
     @State private var deckTop = 0
 
     // Most recent first, oldest last, in both views (decision 27).
@@ -122,7 +122,7 @@ private struct TripsLibraryView: View {
         }
     }
 
-    // The page's content: the empty state, or the cards with their panel on a folding phone.
+    // The page's content: the empty state, or the cards with a panel beside them on a wide screen.
     @ViewBuilder private var library: some View {
         if trips.isEmpty {
             ScrollView {
@@ -143,14 +143,20 @@ private struct TripsLibraryView: View {
             let ordered = orderedTrips
             // Deck: the card on top. Stack: the newest trip.
             let featured = ordered[view == .deck ? deckTop % ordered.count : 0]
-            FoldSpread {
-                TripSpreadPanel(trip: featured)
-            } cards: {
-                switch view {
-                case .deck: DeckView(trips: ordered, topIndex: $deckTop) { card($0) }
-                case .stack, .journey: stack(ordered)
-                }
+            if #available(iOS 27.1, *) {
+                // The panel only appears on a screen wide enough for two, such as an open iPhone Duo.
+                ArrangementView { cards(ordered) } secondary: { ScrollView { TripSpreadPanel(trip: featured) } }
+                    .arrangementViewStyle(.split.axes(.horizontal))
+            } else {
+                cards(ordered)
             }
+        }
+    }
+
+    @ViewBuilder private func cards(_ ordered: [Trip]) -> some View {
+        switch view {
+        case .deck: DeckView(trips: ordered, topIndex: $deckTop) { card($0) }
+        case .stack, .journey: stack(ordered)
         }
     }
 

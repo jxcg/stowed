@@ -1,45 +1,7 @@
 import SwiftData
 import SwiftUI
 
-// The Trips page as an open book on a folding phone (#117).
-// In: a panel and the cards.
-// Out: with a fold down the screen, the panel sits left of it and the cards right, nothing under
-// the fold itself. With no fold (other iPhones, the outer display, iOS 27.0, a sideways fold)
-// it is the cards alone, laid out exactly as before.
-struct FoldSpread<Panel: View, Cards: View>: View {
-    @ViewBuilder let panel: () -> Panel
-    @ViewBuilder let cards: () -> Cards
-    @State private var fold: CGRect?
-
-    var body: some View {
-        HStack(spacing: 0) {
-            if let fold {
-                panel()
-                    .frame(width: fold.minX)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                Color.clear.frame(width: fold.width)
-            }
-            // Always the last child, so the deck keeps its place (and its state) when the
-            // panel comes and goes.
-            cards()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .onGeometryChange(for: CGRect?.self, of: Self.verticalFold) { fold = $0 }
-    }
-
-    // Where the fold is, in this view's own coordinates.
-    // In: this view's geometry. Out: the fold's frame, or nil if there is no fold, it runs
-    // sideways, or it leaves too little room on the left for a panel.
-    // Asked for with .includeInactive so a phone lying flat still splits at its crease.
-    private nonisolated static func verticalFold(in proxy: GeometryProxy) -> CGRect? {
-        guard #available(iOS 27.1, *) else { return nil }
-        let regions = proxy.reservedRegions(kind: .division, options: .includeInactive)
-        guard let frame = regions.first?.frame, frame.height > frame.width, frame.minX >= 240 else { return nil }
-        return frame
-    }
-}
-
-// The left page: one trip, described.
+// Beside the cards on a wide screen, such as an open iPhone Duo: one trip, described (#117).
 // In: the trip on top of the deck. Out: countdown, name, bags with their item counts, the next
 // plans, and how much is home once the return check has started.
 struct TripSpreadPanel: View {

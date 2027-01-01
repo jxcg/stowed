@@ -149,7 +149,7 @@ struct TripPrint: View {
         .padding(8)
         .background(.white.shadow(.drop(color: .black.opacity(0.15), radius: 5, y: 3)))
         .rotationEffect(.degrees(-2))
-        .frame(maxWidth: 500)
+        .frame(maxWidth: 500, alignment: .leading)
         .padding(.horizontal, 6).padding(.vertical, 14)
     }
 }

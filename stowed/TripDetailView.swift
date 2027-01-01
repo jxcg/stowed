@@ -3,12 +3,15 @@ import SwiftUI
 
 struct TripDetailView: View {
     @Environment(\.modelContext) private var context
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let trip: Trip
     var onAddTrip: (() -> Void)?
     @State private var saving = false
     @State private var saveFailed = false
     @State private var bagToEdit: Bag?
     @State private var isAdding = false
+    // Here, not in the form: opening an iPhone Duo rebuilds the form and would clear it (#146).
+    @State private var bagName = ""
     @State private var bagToDelete: Bag?
     @State private var deleteFailed = false
     @State private var query = ""
@@ -18,61 +21,17 @@ struct TripDetailView: View {
         Group {
             if !query.isEmpty {
                 searchResults
-            } else {
-                List {
-                    VStack(alignment: .leading, spacing: 8) {
-                        TripPrint(name: trip.name, caption: trip.startDate == nil ? nil : trip.archiveDates)
-                        if onAddTrip != nil {
-                            Text(trip.name).font(.largeTitle.width(.expanded))
-                        }
-                        if let summary = trip.tripSummary {
-                            Text(summary).foregroundStyle(.quiet)
-                        }
-                    }
-                    .padding(.bottom, 8)
-                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
-                    if trip.savedAt == nil {
-                        bags
-                    } else if !trip.bags.isEmpty {
-                        NavigationLink {
-                            packedList(trip.bags)
-                        } label: {
-                            Text("What I packed").font(.headline)
-                        }
-                        .listRowBackground(Color.clear)
-                    }
-                    Section {
-                        if trip.hasStartedReturn {
-                            let progress = trip.returnProgress
-                            NavigationLink {
-                                ReturnView(trip: trip)
-                            } label: {
-                                HStack {
-                                    Text("Return check")
-                                    Spacer()
-                                    Text("\(progress.confirmed) / \(progress.expected)")
-                                        .foregroundStyle(.quiet).monospacedDigit()
-                                    if progress.isComplete {
-                                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.spark)
-                                            .accessibilityLabel("Complete")
-                                    }
-                                }
-                            }
-                        } else if trip.itemCount > 0 && trip.savedAt == nil {
-                            JourneyButton(title: "Start return check") { isStartingReturn = true }
-                        }
-                        if trip.savedAt != nil, let onAddTrip {
-                            JourneyButton(title: "Start a new trip", action: onAddTrip)
-                        }
-                        Button {
-                            if trip.savedAt == nil { saving = true } else { setSaved(nil) }
-                        } label: {
-                            Text(trip.savedAt == nil ? "I’m back home" : "Reopen trip")
-                                .font(.headline).frame(maxWidth: .infinity)
-                        }
-                    }
-                    .listRowBackground(Color.clear)
+            } else if #available(iOS 27.1, *), sizeClass == .regular {
+                // A wide screen. On an open iPhone Duo the system keeps both parts clear of the fold.
+                ArrangementView {
+                    // No scrolling: the picture shrinks to leave room for the trip name.
+                    picture.padding().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                } secondary: {
+                    list(showsPicture: false)
                 }
+                .arrangementViewStyle(.split)
+            } else {
+                list(showsPicture: true)
             }
         }
         .paperBackground()
@@ -95,7 +54,7 @@ struct TripDetailView: View {
                 Button("Add bag", systemImage: "plus") { isAdding = true }
             }
         }
-        .sheet(isPresented: $isAdding) { BagForm(trip: trip, bag: nil) }
+        .sheet(isPresented: $isAdding, onDismiss: { bagName = "" }) { BagForm(trip: trip, bag: nil, name: $bagName) }
         // Re-import keeps every item; fresh expects nothing until you add or un-grey (decision 15).
         .confirmationDialog("Start the return check", isPresented: $isStartingReturn, titleVisibility: .visible) {
             Button("Re-import everything I packed") { trip.startReturn(reimport: true); context.saveNow() }
@@ -103,7 +62,7 @@ struct TripDetailView: View {
         } message: {
             Text("Re-import expects everything you packed to come home. Start fresh if it was all lost or replaced.")
         }
-        .sheet(item: $bagToEdit) { BagForm(trip: trip, bag: $0) }
+        .sheet(item: $bagToEdit, onDismiss: { bagName = "" }) { BagForm(trip: trip, bag: $0, name: $bagName) }
         .confirmationDialog(
             "Delete \(bagToDelete?.name ?? "bag")?",
             isPresented: Binding(get: { bagToDelete != nil }, set: { if !$0 { bagToDelete = nil } }),
@@ -123,6 +82,70 @@ struct TripDetailView: View {
 }
 
 private extension TripDetailView {
+    var picture: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TripPrint(name: trip.name, caption: trip.startDate == nil ? nil : trip.archiveDates)
+                .layoutPriority(-1)
+            if onAddTrip != nil {
+                Text(trip.name).font(.largeTitle.width(.expanded))
+            }
+            if let summary = trip.tripSummary {
+                Text(summary).foregroundStyle(.quiet)
+            }
+        }
+    }
+
+    func list(showsPicture: Bool) -> some View {
+        List {
+            if showsPicture {
+                picture
+                    .padding(.bottom, 8)
+                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+            }
+            if trip.savedAt == nil {
+                bags
+            } else if !trip.bags.isEmpty {
+                NavigationLink {
+                    packedList(trip.bags)
+                } label: {
+                    Text("What I packed").font(.headline)
+                }
+                .listRowBackground(Color.clear)
+            }
+            Section {
+                if trip.hasStartedReturn {
+                    let progress = trip.returnProgress
+                    NavigationLink {
+                        ReturnView(trip: trip)
+                    } label: {
+                        HStack {
+                            Text("Return check")
+                            Spacer()
+                            Text("\(progress.confirmed) / \(progress.expected)")
+                                .foregroundStyle(.quiet).monospacedDigit()
+                            if progress.isComplete {
+                                Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.spark)
+                                    .accessibilityLabel("Complete")
+                            }
+                        }
+                    }
+                } else if trip.itemCount > 0 && trip.savedAt == nil {
+                    JourneyButton(title: "Start return check") { isStartingReturn = true }
+                }
+                if trip.savedAt != nil, let onAddTrip {
+                    JourneyButton(title: "Start a new trip", action: onAddTrip)
+                }
+                Button {
+                    if trip.savedAt == nil { saving = true } else { setSaved(nil) }
+                } label: {
+                    Text(trip.savedAt == nil ? "I’m back home" : "Reopen trip")
+                        .font(.headline).frame(maxWidth: .infinity)
+                }
+            }
+            .listRowBackground(Color.clear)
+        }
+    }
+
     func packedList(_ bags: [Bag]) -> some View {
         List(bags) { bag in
             Section(bag.name) {
@@ -162,7 +185,7 @@ private extension TripDetailView {
                 }
                 .swipeActions {
                     Button("Delete", systemImage: "trash", role: .destructive) { bagToDelete = bag }.tint(.red)
-                    Button("Rename", systemImage: "pencil") { bagToEdit = bag }.tint(.gray)
+                    Button("Rename", systemImage: "pencil") { bagName = bag.name; bagToEdit = bag }.tint(.gray)
                 }
             }
             if trip.bags.isEmpty {
@@ -218,16 +241,18 @@ private struct BagForm: View {
     @Environment(\.modelContext) private var context
     let trip: Trip
     let bag: Bag?
-    @State private var name: String
+    @Binding var name: String
     @State private var emoji: String
-    @State private var lastGuess = ""
+    @State private var lastGuess: String
     @AppStorage("showIcons") private var showIcons = false
 
-    init(trip: Trip, bag: Bag?) {
+    init(trip: Trip, bag: Bag?, name: Binding<String>) {
         self.trip = trip
         self.bag = bag
-        _name = State(initialValue: bag?.name ?? "")
-        _emoji = State(initialValue: bag?.emoji ?? "")
+        _name = name
+        let guess = bag == nil ? EmojiGuess.guess(for: name.wrappedValue, fallback: "") : ""
+        _emoji = State(initialValue: bag?.emoji ?? guess)
+        _lastGuess = State(initialValue: guess)
     }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
