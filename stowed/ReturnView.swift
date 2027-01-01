@@ -59,6 +59,7 @@ struct ReturnView: View {
 private struct ItemTile: View {
     @Environment(\.modelContext) private var context
     let item: Item
+    @ScaledMetric(relativeTo: .subheadline) private var minHeight = 52.0
 
     private var badge: String? {
         if item.returnQuantity != nil { return "\(item.quantityComingHome)/\(item.quantity)" }
@@ -68,9 +69,10 @@ private struct ItemTile: View {
     var body: some View {
         VStack(spacing: 4) {
             item.icon(size: 48)
-            Text(item.name).font(.caption).lineLimit(1)
+            Text(item.name).font(.subheadline).lineLimit(1).minimumScaleFactor(0.75)
         }
-        .frame(maxWidth: .infinity)
+        // Without an icon the name alone is too short to tap, and would sit under the tick.
+        .frame(maxWidth: .infinity, minHeight: minHeight)
         .padding(.vertical, 12)
         .background(item.isReturnConfirmed ? Color.accentColor.opacity(0.25) : Color.secondary.opacity(0.12),
                     in: RoundedRectangle(cornerRadius: 14))

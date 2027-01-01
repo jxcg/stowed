@@ -58,6 +58,7 @@ private struct TripsLibraryView: View {
     @Query(sort: \Trip.createdAt, order: .reverse) private var trips: [Trip]
     @AppStorage("tripsView") private var view = TripsView.journey
     @AppStorage("dividerShape") private var dividerShape = DividerShape.ticket
+    @AppStorage("showIcons") private var showIcons = false
     @State private var tripToDelete: Trip?
     @State private var deleteFailed = false
     // The deck's top card, shared with the fold panel.
@@ -83,6 +84,7 @@ private struct TripsLibraryView: View {
                     }
                 }
                 Menu("More", systemImage: "ellipsis") {
+                    Toggle("Show icons", isOn: $showIcons)
                     Picker("View", selection: $view) {
                         ForEach(TripsView.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
