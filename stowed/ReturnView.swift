@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 // The only verification pass (decision 15). Tiles, tap to tick (decision 17). No finish, no lock.
-// Unticked is grey on purpose: "not looked at yet", never "missing".
+// Unticked is plain on purpose: "not looked at yet", never "missing".
 struct ReturnView: View {
     let trip: Trip
 
@@ -40,6 +40,7 @@ struct ReturnView: View {
             }
             .padding()
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle("Return check")
         .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
         .sensoryFeedback(.success, trigger: progress.confirmed)
@@ -74,7 +75,7 @@ private struct ItemTile: View {
         // Without an icon the name alone is too short to tap, and would sit under the tick.
         .frame(maxWidth: .infinity, minHeight: minHeight)
         .padding(.vertical, 12)
-        .background(item.isReturnConfirmed ? Color.accentColor.opacity(0.25) : Color.secondary.opacity(0.12),
+        .background(item.isReturnConfirmed ? Color.accentColor.opacity(0.25) : Color(.secondarySystemGroupedBackground),
                     in: RoundedRectangle(cornerRadius: 14))
         .overlay(alignment: .topTrailing) {
             if let badge {

@@ -31,7 +31,7 @@ struct TripCardFlip<Front: View>: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(turned ? Color.primary : Color(white: 0.15))
                 .frame(width: 44, height: 44)
-                .background(turned ? Color(.tertiarySystemBackground) : Color.white.opacity(0.75), in: Circle())
+                .background(turned ? Color(.tertiarySystemGroupedBackground) : Color.white.opacity(0.75), in: Circle())
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -85,7 +85,7 @@ private struct PackedBack: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.secondarySystemBackground))
+        .background(Color(.secondarySystemGroupedBackground))
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .overlay {
             RoundedRectangle(cornerRadius: 22).strokeBorder(.primary.opacity(0.14))

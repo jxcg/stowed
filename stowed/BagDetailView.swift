@@ -25,11 +25,11 @@ struct BagDetailView: View {
                 ForEach(bag.itemsInPackingOrder) { item in
                     ItemRow(item: item) { itemToEdit = item }
                         .swipeActions {
-                            Button("Delete", systemImage: "trash", role: .destructive) { deleteFailed = !context.deleteNow(item) }
+                            Button("Delete", systemImage: "trash", role: .destructive) { deleteFailed = !context.deleteNow(item) }.tint(.red)
                             if item.returning {
-                                Button("Not returning", systemImage: "arrow.uturn.left.circle") { item.returning = false; context.saveNow() }
+                                Button("Not returning", systemImage: "arrow.uturn.left.circle") { item.returning = false; context.saveNow() }.tint(.gray)
                             } else {
-                                Button("Returning", systemImage: "arrow.uturn.right.circle") { item.returning = true; context.saveNow() }
+                                Button("Returning", systemImage: "arrow.uturn.right.circle") { item.returning = true; context.saveNow() }.tint(.gray)
                             }
                         }
                 }
