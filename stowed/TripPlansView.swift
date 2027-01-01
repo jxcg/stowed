@@ -26,7 +26,7 @@ struct TripPlansView: View {
                             Button { planToEdit = plan } label: { PlanRow(plan: plan) }
                                 .buttonStyle(.plain)
                                 .swipeActions {
-                                    Button("Delete", systemImage: "trash", role: .destructive) { delete(plan) }
+                                    Button("Delete", systemImage: "trash", role: .destructive) { delete(plan) }.tint(.red)
                                 }
                         }
                     } header: {
@@ -35,6 +35,7 @@ struct TripPlansView: View {
                 }
             }
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle("Plans")
         .toolbar {
             Button("Add plan", systemImage: "plus") { isAdding = true }
@@ -125,7 +126,7 @@ private struct PlanForm: View {
                     ForEach(PlanCategory.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 TextField("Location", text: $location)
-                Toggle("On a day", isOn: $isScheduled)
+                Toggle("On a day", isOn: $isScheduled).tint(.gray)
                 if isScheduled {
                     // No limit to the trip's dates: a plan outside them has to keep its day.
                     DatePicker("Day", selection: $date, displayedComponents: .date)

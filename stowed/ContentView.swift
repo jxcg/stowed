@@ -44,7 +44,8 @@ struct ContentView: View {
                 tripsPath = NavigationPath([trip])
             }
         }
-        .tint(.journeyInk)
+        // Neutral controls. Colour belongs to the trip artwork.
+        .tint(.primary)
     }
 }
 
@@ -72,6 +73,8 @@ private struct TripsLibraryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             library
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(.systemGroupedBackground))
             .navigationTitle(view == .journey ? "Stowed" : "Trips")
             .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
             .navigationDestination(for: Destination.self) { _ in
@@ -133,7 +136,6 @@ private struct TripsLibraryView: View {
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 520).padding(20)
             }
-            .frame(maxWidth: .infinity).background(Color.journeyPaper)
         } else if view == .journey, let trip = Trip.featured(in: trips, today: today) {
             TripDetailView(trip: trip, onAddTrip: onAdd).id(trip.id)
         } else {
@@ -208,7 +210,8 @@ private struct TripForm: View {
                     }
                     .scrollIndicators(.hidden)
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 0))
-                    Toggle("Dates", isOn: $hasDates)
+                    // The neutral tint is white in the dark, which hides the switch's white knob.
+                    Toggle("Dates", isOn: $hasDates).tint(.gray)
                     if hasDates {
                         DatePicker("Start", selection: $startDate, displayedComponents: .date)
                             .onChange(of: startDate) { _, start in endDate = max(start, endDate) }
@@ -223,7 +226,6 @@ private struct TripForm: View {
                         .disabled(trimmedName.isEmpty)
                 }
             }
-            .scrollContentBackground(.hidden).background(Color.journeyPaper)
             .navigationTitle("Where to?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

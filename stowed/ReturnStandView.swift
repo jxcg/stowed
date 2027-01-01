@@ -20,6 +20,7 @@ struct ReturnStandView: View {
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .background(Color(.systemGroupedBackground))
         .navigationTitle("One at a time")
         .navigationBarTitleDisplayMode(.inline)
         .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
@@ -86,6 +87,7 @@ private struct ReturnStandButtons: View {
                 Label("Got it", systemImage: "checkmark")
                     .font(.largeTitle)
                     .bold()
+                    .foregroundStyle(item == nil ? Color.secondary : Color(.systemBackground))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .buttonStyle(.borderedProminent)

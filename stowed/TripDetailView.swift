@@ -75,7 +75,7 @@ struct TripDetailView: View {
                 }
             }
         }
-        .scrollContentBackground(.hidden).background(Color.journeyPaper)
+        .background(Color(.systemGroupedBackground))
         .navigationTitle(onAddTrip == nil ? trip.name : "Stowed")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an item")
         .confirmationDialog("Save your keepsake?", isPresented: $saving, titleVisibility: .visible) {
@@ -158,8 +158,8 @@ private extension TripDetailView {
                     }
                 }
                 .swipeActions {
-                    Button("Delete", systemImage: "trash", role: .destructive) { bagToDelete = bag }
-                    Button("Rename", systemImage: "pencil") { bagToEdit = bag }
+                    Button("Delete", systemImage: "trash", role: .destructive) { bagToDelete = bag }.tint(.red)
+                    Button("Rename", systemImage: "pencil") { bagToEdit = bag }.tint(.gray)
                 }
             }
             if trip.bags.isEmpty {

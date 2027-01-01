@@ -47,7 +47,7 @@ struct TripArchive: View {
                         }
                     }
                     .swipeActions {
-                        Button("Delete", systemImage: "trash", role: .destructive) { onDelete(trip) }
+                        Button("Delete", systemImage: "trash", role: .destructive) { onDelete(trip) }.tint(.red)
                     }
                 }
             } header: {
@@ -65,8 +65,6 @@ struct TripArchive: View {
             }
             .listRowBackground(Color.clear)
         }
-        .scrollContentBackground(.hidden)
-        .background(Color.journeyPaper)
         .navigationTitle("All trips")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Place or date")
     }
@@ -111,23 +109,14 @@ extension Trip {
     }
 }
 
-extension Color {
-    static let journeyPaper = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? .systemBackground : UIColor(red: 0.985, green: 0.98, blue: 0.965, alpha: 1)
-    })
-    static let journeyInk = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ? UIColor(red: 0.51, green: 0.84, blue: 0.75, alpha: 1)
-            : UIColor(red: 0.06, green: 0.31, blue: 0.28, alpha: 1)
-    })
-}
-
 struct JourneyButton: View {
     let title: LocalizedStringKey
     let action: () -> Void
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.headline).foregroundStyle(Color(uiColor: .systemBackground))
+            Text(title).font(.headline).foregroundStyle(isEnabled ? Color(.systemBackground) : .secondary)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent).controlSize(.large)
