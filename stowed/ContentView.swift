@@ -44,8 +44,9 @@ struct ContentView: View {
                 tripsPath = NavigationPath([trip])
             }
         }
-        // Neutral controls. Colour belongs to the trip artwork.
-        .tint(.primary)
+        // Ember: ink for text and controls, spark only for what is done.
+        .tint(.ink)
+        .foregroundStyle(.ink)
     }
 }
 
@@ -74,7 +75,7 @@ private struct TripsLibraryView: View {
         NavigationStack(path: $path) {
             library
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.systemGroupedBackground))
+            .paperBackground()
             .navigationTitle(view == .journey ? "Stowed" : "Trips")
             .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
             .navigationDestination(for: Destination.self) { _ in
@@ -130,7 +131,7 @@ private struct TripsLibraryView: View {
                     Text("Where are you going?").font(.title2.weight(.semibold).width(.expanded))
                         .padding(.top, 14)
                     Text("Pack by bag, find what you need and check it all before you head home.")
-                        .foregroundStyle(.secondary).padding(.horizontal, 10)
+                        .foregroundStyle(.quiet).padding(.horizontal, 10)
                     JourneyButton(title: "Create a trip", action: onAdd).padding(.top, 18)
                 }
                 .multilineTextAlignment(.center)
@@ -198,34 +199,38 @@ private struct TripForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Trip name", text: $name)
-                if allowsDates {
-                    // One tap for the usual places; the field stays editable.
-                    ScrollView(.horizontal) {
-                        HStack {
-                            ForEach(TripPresets.suggestions(previous: previous.map(\.name)), id: \.self) { preset in
-                                Button(preset) { name = preset }.buttonStyle(.bordered)
+                Group {
+                    TextField("Trip name", text: $name)
+                    if allowsDates {
+                        // One tap for the usual places; the field stays editable.
+                        ScrollView(.horizontal) {
+                            HStack {
+                                ForEach(TripPresets.suggestions(previous: previous.map(\.name)), id: \.self) { preset in
+                                    Button(preset) { name = preset }.buttonStyle(.bordered)
+                                }
                             }
                         }
+                        .scrollIndicators(.hidden)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 0))
+                        // Ink is nearly white in the dark, which hides the switch's white knob.
+                        Toggle("Dates", isOn: $hasDates).tint(.gray)
+                        if hasDates {
+                            DatePicker("Start", selection: $startDate, displayedComponents: .date)
+                                .onChange(of: startDate) { _, start in endDate = max(start, endDate) }
+                            DatePicker("End", selection: $endDate, in: startDate..., displayedComponents: .date)
+                        }
+                        TripPrint(name: trimmedName, caption: trimmedName.isEmpty ? nil : trimmedName)
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets())
                     }
-                    .scrollIndicators(.hidden)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 0))
-                    // The neutral tint is white in the dark, which hides the switch's white knob.
-                    Toggle("Dates", isOn: $hasDates).tint(.gray)
-                    if hasDates {
-                        DatePicker("Start", selection: $startDate, displayedComponents: .date)
-                            .onChange(of: startDate) { _, start in endDate = max(start, endDate) }
-                        DatePicker("End", selection: $endDate, in: startDate..., displayedComponents: .date)
-                    }
-                    TripPrint(name: trimmedName, caption: trimmedName.isEmpty ? nil : trimmedName)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
                 }
+                .listRowBackground(Color.card)
                 Section {
                     JourneyButton(title: "Create trip", action: createTrip)
                         .disabled(trimmedName.isEmpty)
                 }
             }
+            .paperBackground()
             .navigationTitle("Where to?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

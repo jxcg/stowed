@@ -10,12 +10,14 @@ stamps. Quiet surfaces, one deep colour at a time, detail you notice on the seco
 
 ## Colour
 
-- One deep hue per surface, never two hues blended. Darker toward the edges.
-- A second colour is allowed only on a frame or edge, and only as a tint of the same hue or
-  gold foil. Never green with brown.
-- Palettes are curated and named (oxblood, navy, forest, plum, slate, rust, teal, charcoal,
-  ochre, bordeaux). Random picks always come from the set.
-- System background elsewhere; the app chrome stays plain so the cards carry the colour.
+The app uses five colours, named Ember. Each has a light and a dark value in the asset catalog.
+
+- Paper is the page. Card is a surface on it: form and item rows, tiles, the back of a trip card.
+  Lists of bags and trips sit straight on paper.
+- Ink is for text, icons and main buttons. Quiet is for details and disabled labels.
+- Spark, the one orange, means done: ticks, finished checks and progress. Nothing else uses it.
+- Delete stays system red. Switches and other swipe buttons stay grey.
+- All other colour comes from the trip pictures and cards.
 
 ## Type
 

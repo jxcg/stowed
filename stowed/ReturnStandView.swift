@@ -20,7 +20,7 @@ struct ReturnStandView: View {
                 .padding()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color(.systemGroupedBackground))
+        .paperBackground()
         .navigationTitle("One at a time")
         .navigationBarTitleDisplayMode(.inline)
         .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
@@ -45,7 +45,7 @@ private struct ReturnStandItem: View {
         } else if isComplete {
             Label("Everything's accounted for. Safe travels home.", systemImage: "checkmark.seal.fill")
                 .font(.headline)
-                .foregroundStyle(.tint)
+                .foregroundStyle(.spark)
         } else {
             ContentUnavailableView("Nothing expected home", systemImage: "checklist")
         }
@@ -63,10 +63,10 @@ private struct ReturnStandItemDetails: View {
             }
             Text(item.name).font(.largeTitle).bold().multilineTextAlignment(.center)
             if item.quantityComingHome > 1 {
-                Text("× \(item.quantityComingHome)").font(.title2).monospacedDigit().foregroundStyle(.secondary)
+                Text("× \(item.quantityComingHome)").font(.title2).monospacedDigit().foregroundStyle(.quiet)
             }
             if let bag = item.bag {
-                Text(bag.name).font(.headline).foregroundStyle(.secondary)
+                Text(bag.name).font(.headline).foregroundStyle(.quiet)
             }
         }
     }
@@ -87,7 +87,7 @@ private struct ReturnStandButtons: View {
                 Label("Got it", systemImage: "checkmark")
                     .font(.largeTitle)
                     .bold()
-                    .foregroundStyle(item == nil ? Color.secondary : Color(.systemBackground))
+                    .foregroundStyle(item == nil ? Color.quiet : Color.paper)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .buttonStyle(.borderedProminent)

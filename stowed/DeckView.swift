@@ -62,8 +62,8 @@ private struct DeckDots: UIViewRepresentable {
     func makeUIView(context: Context) -> UIPageControl {
         let dots = UIPageControl()
         dots.hidesForSinglePage = true
-        dots.currentPageIndicatorTintColor = .label
-        dots.pageIndicatorTintColor = .tertiaryLabel
+        dots.currentPageIndicatorTintColor = .ink
+        dots.pageIndicatorTintColor = .quiet.withAlphaComponent(0.4)
         dots.accessibilityLabel = "Trips"
         dots.addAction(UIAction { [weak dots] _ in
             if let dots { index = dots.currentPage }

@@ -26,7 +26,7 @@ struct TripDetailView: View {
                             Text(trip.name).font(.largeTitle.width(.expanded))
                         }
                         if let summary = trip.tripSummary {
-                            Text(summary).foregroundStyle(.secondary)
+                            Text(summary).foregroundStyle(.quiet)
                         }
                     }
                     .padding(.bottom, 8)
@@ -51,9 +51,9 @@ struct TripDetailView: View {
                                     Text("Return check")
                                     Spacer()
                                     Text("\(progress.confirmed) / \(progress.expected)")
-                                        .foregroundStyle(.secondary).monospacedDigit()
+                                        .foregroundStyle(.quiet).monospacedDigit()
                                     if progress.isComplete {
-                                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.accentColor)
+                                        Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.spark)
                                             .accessibilityLabel("Complete")
                                     }
                                 }
@@ -75,7 +75,7 @@ struct TripDetailView: View {
                 }
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .paperBackground()
         .navigationTitle(onAddTrip == nil ? trip.name : "Stowed")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an item")
         .confirmationDialog("Save your keepsake?", isPresented: $saving, titleVisibility: .visible) {
@@ -129,11 +129,14 @@ private extension TripDetailView {
                 ForEach(bag.itemsInPackingOrder) { item in
                     VStack(alignment: .leading) {
                         Text("\(item.name) × \(item.quantity)")
-                        if !item.note.isEmpty { Text(item.note).foregroundStyle(.secondary) }
+                        if !item.note.isEmpty { Text(item.note).foregroundStyle(.quiet) }
                     }
                 }
+                .listRowBackground(Color.card)
             }
-        }.navigationTitle("What I packed")
+        }
+        .paperBackground()
+        .navigationTitle("What I packed")
     }
 
     func setSaved(_ date: Date?) {
@@ -154,7 +157,7 @@ private extension TripDetailView {
                         Text(bag.name).font(.headline)
                         Spacer()
                         Text("^[\(bag.items.reduce(0) { $0 + $1.quantity }) items](inflect: true)")
-                            .font(.subheadline).foregroundStyle(.secondary)
+                            .font(.subheadline).foregroundStyle(.quiet)
                     }
                 }
                 .swipeActions {
@@ -167,7 +170,7 @@ private extension TripDetailView {
             }
         } header: {
             HStack {
-                Text("My bags").font(.title3.bold()).foregroundStyle(Color.primary)
+                Text("My bags").font(.title3.bold())
                 Spacer()
                 if onAddTrip != nil && !trip.bags.isEmpty {
                     Button { isAdding = true } label: {
@@ -195,13 +198,14 @@ private extension TripDetailView {
                         HStack {
                             VStack(alignment: .leading) {
                                 Text(item.name)
-                                if !item.note.isEmpty { Text(item.note).font(.caption).foregroundStyle(.secondary) }
+                                if !item.note.isEmpty { Text(item.note).font(.caption).foregroundStyle(.quiet) }
                             }
                             Spacer()
                             bag.icon(size: 26)
                             Text(bag.name).fontWeight(.semibold)
                         }
                     }
+                    .listRowBackground(Color.card)
                 }
             }
         }
@@ -243,7 +247,9 @@ private struct BagForm: View {
                             lastGuess = guess
                         }
                 }
+                .listRowBackground(Color.card)
             }
+            .paperBackground()
             .navigationTitle(bag == nil ? "New bag" : "Rename bag")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

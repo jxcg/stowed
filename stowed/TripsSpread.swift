@@ -68,12 +68,12 @@ struct TripSpreadPanel: View {
                 if let start = trip.startDate {
                     Text(start..<max(start, trip.endDate ?? start), format: .interval.day().month())
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.quiet)
                 }
             }
 
             if bags.isEmpty, plans.isEmpty {
-                Text("Nothing packed or planned yet.").foregroundStyle(.secondary)
+                Text("Nothing packed or planned yet.").foregroundStyle(.quiet)
             }
 
             if !bags.isEmpty {
@@ -82,7 +82,7 @@ struct TripSpreadPanel: View {
                         row(bag.icon(size: 24), bag.name, trailing: "\(bag.items.count)")
                     }
                     if bags.count > Self.maxBags {
-                        Text("+\(bags.count - Self.maxBags) more").font(.footnote).foregroundStyle(.secondary)
+                        Text("+\(bags.count - Self.maxBags) more").font(.footnote).foregroundStyle(.quiet)
                     }
                 }
             }
@@ -103,6 +103,7 @@ struct TripSpreadPanel: View {
                     ProgressView(value: Double(progress.confirmed), total: Double(max(1, progress.expected))) {
                         Text("\(progress.confirmed) of \(progress.expected) items").font(.subheadline)
                     }
+                    .tint(.spark)
                 }
             }
         }
@@ -115,7 +116,7 @@ struct TripSpreadPanel: View {
     private func label(_ text: String) -> some View {
         Text(text)
             .font(.system(size: 11, weight: .semibold).width(.expanded))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.quiet)
     }
 
     private func section(_ title: String, @ViewBuilder rows: () -> some View) -> some View {
@@ -131,7 +132,7 @@ struct TripSpreadPanel: View {
             mark.frame(width: 24)
             Text(name).lineLimit(1)
             Spacer(minLength: 8)
-            Text(trailing).monospacedDigit().foregroundStyle(.secondary)
+            Text(trailing).monospacedDigit().foregroundStyle(.quiet)
         }
         .accessibilityElement(children: .combine)
     }
