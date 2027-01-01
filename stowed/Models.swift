@@ -8,6 +8,7 @@ final class Trip {
     var startDate: Date?
     var endDate: Date?
     var createdAt: Date
+    var savedAt: Date?
     // nil = return check not started yet (decision 15).
     var returnStartedAt: Date?
     // Card look, picked once at creation and kept (decisions 20, 21). Stored as raw strings so
@@ -47,7 +48,10 @@ final class Trip {
 
     // Same matching Finder uses: ignores case and accents, partial words hit.
     func items(matching query: String) -> [Item] {
-        items.filter { $0.name.localizedStandardContains(query) }
+        items.filter {
+            $0.name.localizedStandardContains(query) || $0.note.localizedStandardContains(query)
+                || $0.bag?.name.localizedStandardContains(query) == true
+        }
     }
 
     // Where today sits against the trip, for the open-book page (#117).
@@ -234,11 +238,13 @@ final class Item {
 
     // Floor of 1. Item with count of zero means "delete it".
     func changeQuantity(by delta: Int) {
-        quantity = max(1, quantity + delta)
+        let next = max(1, quantity + delta)
+        if returnQuantity != nil { returnQuantity = min(quantityComingHome, next) }
+        quantity = next
     }
 
     // What is coming home. nil returnQuantity = same as packed.
-    var quantityComingHome: Int { returnQuantity ?? quantity }
+    var quantityComingHome: Int { min(returnQuantity ?? quantity, quantity) }
 
     var isReturnConfirmed: Bool { returnConfirmedAt != nil }
 

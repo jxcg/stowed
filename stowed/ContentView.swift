@@ -2,10 +2,8 @@ import MapKit
 import SwiftData
 import SwiftUI
 
-// Two ways to see your trips (decision 22): a scrolling stack, or a pile you swipe through.
-// A phone that had wallet or fan saved falls back to the deck.
 enum TripsView: String, CaseIterable {
-    case stack, deck
+    case journey, stack, deck
     var title: String { rawValue.capitalized }
 }
 
@@ -14,7 +12,7 @@ struct ContentView: View {
         case map, trips
         var id: Self { self }
     }
-    @State private var selectedTab = HomeTab.map
+    @State private var selectedTab = HomeTab.trips
     @State private var creationSource: HomeTab?
     // Everything pushed in the Trips tab: a trip, then a bag. One path for both. A trip pushed
     // by a binding with bags pushed by value on top lost the first tap on a bag row and then
@@ -46,16 +44,19 @@ struct ContentView: View {
                 tripsPath = NavigationPath([trip])
             }
         }
+        .tint(.journeyInk)
     }
 }
 
 private struct TripsLibraryView: View {
+    private enum Destination { case archive }
     @Binding var path: NavigationPath
     let onAdd: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var today = Date.now
     @Environment(\.modelContext) private var context
     @Query(sort: \Trip.createdAt, order: .reverse) private var trips: [Trip]
-    // Swiping through the pack is the default library view (decision 27).
-    @AppStorage("tripsView") private var view = TripsView.deck
+    @AppStorage("tripsView") private var view = TripsView.journey
     @AppStorage("dividerShape") private var dividerShape = DividerShape.ticket
     @State private var tripToDelete: Trip?
     @State private var deleteFailed = false
@@ -70,46 +71,69 @@ private struct TripsLibraryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             library
-            .navigationTitle("Trips")
+            .navigationTitle(view == .journey ? "Stowed" : "Trips")
             .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
+            .navigationDestination(for: Destination.self) { _ in
+                TripArchive(trips: orderedTrips) { tripToDelete = $0 }
+            }
             .toolbar {
+                if !trips.isEmpty {
+                    NavigationLink(value: Destination.archive) {
+                        Label("All trips", systemImage: "rectangle.stack")
+                    }
+                }
                 Menu("More", systemImage: "ellipsis") {
                     Picker("View", selection: $view) {
                         ForEach(TripsView.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    Picker("Divider", selection: $dividerShape) {
-                        ForEach(DividerShape.allCases, id: \.self) { Text($0.title).tag($0) }
+                    if view != .journey {
+                        Picker("Divider", selection: $dividerShape) {
+                            ForEach(DividerShape.allCases, id: \.self) { Text($0.title).tag($0) }
+                        }
                     }
                 }
                 Button("Add trip", systemImage: "plus", action: onAdd)
             }
-            // Delete cascades to everything under the trip. Confirm first.
-            .confirmationDialog(
-                "Delete \(tripToDelete?.name ?? "trip")?",
-                isPresented: Binding(get: { tripToDelete != nil }, set: { if !$0 { tripToDelete = nil } }),
-                titleVisibility: .visible,
-                presenting: tripToDelete
-            ) { trip in
-                Button("Delete", role: .destructive) { deleteFailed = !context.deleteNow(trip) }
-            } message: { _ in
-                Text("Its bags, items, and plans go with it.")
-            }
-            .alert("Couldn’t delete", isPresented: $deleteFailed) {
-                Button("OK", role: .cancel) { }
-            } message: {
-                Text("Nothing was removed. Please try again.")
-            }
+        }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { today = .now } }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            today = .now
+        }
+        .confirmationDialog(
+            "Delete \(tripToDelete?.name ?? "trip")?",
+            isPresented: Binding(get: { tripToDelete != nil }, set: { if !$0 { tripToDelete = nil } }),
+            titleVisibility: .visible,
+            presenting: tripToDelete
+        ) { trip in
+            Button("Delete", role: .destructive) { deleteFailed = !context.deleteNow(trip) }
+        } message: { _ in
+            Text("Its bags, items, and plans go with it.")
+        }
+        .alert("Couldn’t delete", isPresented: $deleteFailed) {
+            Button("OK", role: .cancel) { }
+        } message: {
+            Text("Nothing was removed. Please try again.")
         }
     }
 
     // The page's content: the empty state, or the cards with their panel on a folding phone.
     @ViewBuilder private var library: some View {
         if trips.isEmpty {
-            ContentUnavailableView(
-                "No trips yet",
-                systemImage: "suitcase",
-                description: Text("Tap + to plan your first one.")
-            )
+            ScrollView {
+                VStack(spacing: 16) {
+                    TripPrint(name: "Lake District", caption: "A weekend away")
+                    Text("Where are you going?").font(.title2.weight(.semibold).width(.expanded))
+                        .padding(.top, 14)
+                    Text("Pack by bag, find what you need and check it all before you head home.")
+                        .foregroundStyle(.secondary).padding(.horizontal, 10)
+                    JourneyButton(title: "Create a trip", action: onAdd).padding(.top, 18)
+                }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 520).padding(20)
+            }
+            .frame(maxWidth: .infinity).background(Color.journeyPaper)
+        } else if view == .journey, let trip = Trip.featured(in: trips, today: today) {
+            TripDetailView(trip: trip, onAddTrip: onAdd).id(trip.id)
         } else {
             let ordered = orderedTrips
             // Deck: the card on top. Stack: the newest trip.
@@ -119,7 +143,7 @@ private struct TripsLibraryView: View {
             } cards: {
                 switch view {
                 case .deck: DeckView(trips: ordered, topIndex: $deckTop) { card($0) }
-                case .stack: stack(ordered)
+                case .stack, .journey: stack(ordered)
                 }
             }
         }
@@ -185,14 +209,19 @@ private struct TripForm: View {
                     Toggle("Dates", isOn: $hasDates)
                     if hasDates {
                         DatePicker("Start", selection: $startDate, displayedComponents: .date)
+                            .onChange(of: startDate) { _, start in endDate = max(start, endDate) }
                         DatePicker("End", selection: $endDate, in: startDate..., displayedComponents: .date)
                     }
+                    TripPrint(name: trimmedName, caption: trimmedName.isEmpty ? nil : trimmedName)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
                 Section {
-                    Button("Create trip", action: createTrip)
+                    JourneyButton(title: "Create trip", action: createTrip)
                         .disabled(trimmedName.isEmpty)
                 }
             }
+            .scrollContentBackground(.hidden).background(Color.journeyPaper)
             .navigationTitle("Where to?")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -210,7 +239,7 @@ private struct TripForm: View {
         let trip = Trip(
             name: trimmedName,
             startDate: hasDates ? startDate : nil,
-            endDate: hasDates ? endDate : nil
+            endDate: hasDates ? max(startDate, endDate) : nil
         )
         context.insert(trip)
         do {

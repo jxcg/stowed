@@ -4,6 +4,9 @@ import SwiftUI
 struct TripDetailView: View {
     @Environment(\.modelContext) private var context
     let trip: Trip
+    var onAddTrip: (() -> Void)?
+    @State private var saving = false
+    @State private var saveFailed = false
     @State private var bagToEdit: Bag?
     @State private var isAdding = false
     @State private var bagToDelete: Bag?
@@ -15,15 +18,30 @@ struct TripDetailView: View {
         Group {
             if !query.isEmpty {
                 searchResults
-            } else if trip.bags.isEmpty {
-                ContentUnavailableView(
-                    "No bags yet",
-                    systemImage: "bag",
-                    description: Text("Tap + to add a suitcase, backpack, anything.")
-                )
             } else {
                 List {
-                    Section("Return") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        TripPrint(name: trip.name, caption: trip.startDate == nil ? nil : trip.archiveDates)
+                        if onAddTrip != nil {
+                            Text(trip.name).font(.largeTitle.width(.expanded))
+                        }
+                        if let summary = trip.tripSummary {
+                            Text(summary).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.bottom, 8)
+                    .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    if trip.savedAt == nil {
+                        bags
+                    } else if !trip.bags.isEmpty {
+                        NavigationLink {
+                            packedList(trip.bags)
+                        } label: {
+                            Text("What I packed").font(.headline)
+                        }
+                        .listRowBackground(Color.clear)
+                    }
+                    Section {
                         if trip.hasStartedReturn {
                             let progress = trip.returnProgress
                             NavigationLink {
@@ -40,33 +58,32 @@ struct TripDetailView: View {
                                     }
                                 }
                             }
-                        } else {
-                            Button("Start return check", systemImage: "airplane.arrival") { isStartingReturn = true }
+                        } else if trip.itemCount > 0 && trip.savedAt == nil {
+                            JourneyButton(title: "Start return check") { isStartingReturn = true }
+                        }
+                        if trip.savedAt != nil, let onAddTrip {
+                            JourneyButton(title: "Start a new trip", action: onAddTrip)
+                        }
+                        Button {
+                            if trip.savedAt == nil { saving = true } else { setSaved(nil) }
+                        } label: {
+                            Text(trip.savedAt == nil ? "I’m back home" : "Reopen trip")
+                                .font(.headline).frame(maxWidth: .infinity)
                         }
                     }
-                    Section("Bags") {
-                        ForEach(trip.bags) { bag in
-                            NavigationLink {
-                                BagDetailView(bag: bag)
-                            } label: {
-                                HStack {
-                                    Text(bag.emoji)
-                                    Text(bag.name)
-                                    Spacer()
-                                    Text("\(bag.items.count)").foregroundStyle(.secondary)
-                                }
-                            }
-                            .swipeActions {
-                                Button("Delete", systemImage: "trash", role: .destructive) { bagToDelete = bag }
-                                Button("Rename", systemImage: "pencil") { bagToEdit = bag }
-                            }
-                        }
-                    }
+                    .listRowBackground(Color.clear)
                 }
             }
         }
-        .navigationTitle(trip.name)
-        .searchable(text: $query, prompt: "Find an item")
+        .scrollContentBackground(.hidden).background(Color.journeyPaper)
+        .navigationTitle(onAddTrip == nil ? trip.name : "Stowed")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an item")
+        .confirmationDialog("Save your keepsake?", isPresented: $saving, titleVisibility: .visible) {
+            Button("Save keepsake") { setSaved(.now) }
+        } message: {
+            Text("Your packing list stays with this trip. You can reopen it later.")
+        }
+        .alert("Couldn’t save trip", isPresented: $saveFailed) { Button("OK") {} }
         .toolbar {
             // In the toolbar, not the list: a trip with no bags has no list to hold a row.
             NavigationLink {
@@ -74,7 +91,9 @@ struct TripDetailView: View {
             } label: {
                 Label("Plans", systemImage: "calendar")
             }
-            Button("Add bag", systemImage: "plus") { isAdding = true }
+            if onAddTrip == nil && trip.savedAt == nil {
+                Button("Add bag", systemImage: "plus") { isAdding = true }
+            }
         }
         .sheet(isPresented: $isAdding) { BagForm(trip: trip, bag: nil) }
         // Re-import keeps every item; fresh expects nothing until you add or un-grey (decision 15).
@@ -104,6 +123,62 @@ struct TripDetailView: View {
 }
 
 private extension TripDetailView {
+    func packedList(_ bags: [Bag]) -> some View {
+        List(bags) { bag in
+            Section(bag.name) {
+                ForEach(bag.itemsInPackingOrder) { item in
+                    VStack(alignment: .leading) {
+                        Text("\(item.name) × \(item.quantity)")
+                        if !item.note.isEmpty { Text(item.note).foregroundStyle(.secondary) }
+                    }
+                }
+            }
+        }.navigationTitle("What I packed")
+    }
+
+    func setSaved(_ date: Date?) {
+        let previous = trip.savedAt
+        trip.savedAt = date
+        do { try context.save() } catch {
+            trip.savedAt = previous
+            saveFailed = true
+        }
+    }
+
+    var bags: some View {
+        Section {
+            ForEach(trip.bags) { bag in
+                NavigationLink { BagDetailView(bag: bag) } label: {
+                    HStack {
+                        Text(bag.emoji)
+                        Text(bag.name).font(.headline)
+                        Spacer()
+                        Text("^[\(bag.items.reduce(0) { $0 + $1.quantity }) items](inflect: true)")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+                .swipeActions {
+                    Button("Delete", systemImage: "trash", role: .destructive) { bagToDelete = bag }
+                    Button("Rename", systemImage: "pencil") { bagToEdit = bag }
+                }
+            }
+            if trip.bags.isEmpty {
+                JourneyButton(title: "Add your first bag") { isAdding = true }
+            }
+        } header: {
+            HStack {
+                Text("My bags").font(.title3.bold()).foregroundStyle(Color.primary)
+                Spacer()
+                if onAddTrip != nil && !trip.bags.isEmpty {
+                    Button { isAdding = true } label: {
+                        Text("Add bag").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }
+                }
+            }
+        }
+        .listRowBackground(Color.clear)
+    }
+
     // The bag IS the answer. Bold it. Tap opens that bag.
     @ViewBuilder var searchResults: some View {
         let matches = trip.items(matching: query)
@@ -114,10 +189,14 @@ private extension TripDetailView {
             List(matches) { item in
                 if let bag = item.bag {
                     NavigationLink {
-                        BagDetailView(bag: bag)
+                        if trip.savedAt == nil { BagDetailView(bag: bag) }
+                        else { packedList([bag]) }
                     } label: {
                         HStack {
-                            Text("\(item.emoji) \(item.name)")
+                            VStack(alignment: .leading) {
+                                Text("\(item.emoji) \(item.name)")
+                                if !item.note.isEmpty { Text(item.note).font(.caption).foregroundStyle(.secondary) }
+                            }
                             Spacer()
                             Text("\(bag.emoji) \(bag.name)").fontWeight(.semibold)
                         }

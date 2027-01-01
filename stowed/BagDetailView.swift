@@ -99,7 +99,7 @@ struct BagDetailView: View {
 // emoji | name + note | count | −/+. Tap the text to edit.
 private struct ItemRow: View {
     @Environment(\.modelContext) private var context
-    @Bindable var item: Item
+    let item: Item
     let onTap: () -> Void
     // The bag view shows ticks during the return check, so the list shows them too.
     private var checking: Bool { item.bag?.trip?.hasStartedReturn ?? false }
@@ -130,7 +130,10 @@ private struct ItemRow: View {
             .buttonStyle(.plain)
             .tint(item.returning ? .primary : .secondary)
 
-            Stepper("\(item.quantity)", value: $item.quantity, in: 1...99)
+            Stepper("\(item.quantity)", value: Binding(
+                get: { item.quantity },
+                set: { item.changeQuantity(by: $0 - item.quantity) }
+            ), in: 1...99)
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
                 .fixedSize()
