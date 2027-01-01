@@ -14,26 +14,29 @@ struct BagDetailView: View {
 
     var body: some View {
         List {
-            if bag.items.isEmpty {
-                ContentUnavailableView(
-                    "Nothing packed yet",
-                    systemImage: "tshirt",
-                    description: Text("Type below and hit return. Keep going.")
-                )
-                .listRowSeparator(.hidden)
-            } else {
-                ForEach(bag.itemsInPackingOrder) { item in
-                    ItemRow(item: item) { itemToEdit = item }
-                        .swipeActions {
-                            Button("Delete", systemImage: "trash", role: .destructive) { deleteFailed = !context.deleteNow(item) }.tint(.red)
-                            if item.returning {
-                                Button("Not returning", systemImage: "arrow.uturn.left.circle") { item.returning = false; context.saveNow() }.tint(.gray)
-                            } else {
-                                Button("Returning", systemImage: "arrow.uturn.right.circle") { item.returning = true; context.saveNow() }.tint(.gray)
+            Group {
+                if bag.items.isEmpty {
+                    ContentUnavailableView(
+                        "Nothing packed yet",
+                        systemImage: "tshirt",
+                        description: Text("Type below and hit return. Keep going.").foregroundStyle(.quiet)
+                    )
+                    .listRowSeparator(.hidden)
+                } else {
+                    ForEach(bag.itemsInPackingOrder) { item in
+                        ItemRow(item: item) { itemToEdit = item }
+                            .swipeActions {
+                                Button("Delete", systemImage: "trash", role: .destructive) { deleteFailed = !context.deleteNow(item) }.tint(.red)
+                                if item.returning {
+                                    Button("Not returning", systemImage: "arrow.uturn.left.circle") { item.returning = false; context.saveNow() }.tint(.gray)
+                                } else {
+                                    Button("Returning", systemImage: "arrow.uturn.right.circle") { item.returning = true; context.saveNow() }.tint(.gray)
+                                }
                             }
-                        }
+                    }
                 }
             }
+            .listRowBackground(Color.card)
 
             // Add row never goes away. Twenty items = twenty returns. No sheet.
             Section {
@@ -45,8 +48,10 @@ struct BagDetailView: View {
                         .onSubmit(addItem)
                     Button("Add", action: addItem).disabled(trimmedNewName.isEmpty)
                 }
+                .listRowBackground(Color.card)
             }
         }
+        .paperBackground()
         .navigationTitle(bag.name)
         .sheet(item: $itemToEdit) { ItemForm(item: $0) }
         .alert("Couldn’t delete", isPresented: $deleteFailed) {
@@ -79,7 +84,7 @@ private struct ItemRow: View {
                     context.saveNow()
                 } label: {
                     Image(systemName: item.isReturnConfirmed ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(item.isReturnConfirmed ? Color.accentColor : Color.secondary)
+                        .foregroundStyle(item.isReturnConfirmed ? Color.spark : Color.quiet)
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
@@ -92,10 +97,10 @@ private struct ItemRow: View {
                     VStack(alignment: .leading) {
                         Text(item.name)
                         if !item.note.isEmpty {
-                            Text(item.note).font(.caption).foregroundStyle(.secondary)
+                            Text(item.note).font(.caption).foregroundStyle(.quiet)
                         }
                         if !item.returning {
-                            Text("Not returning").font(.caption).foregroundStyle(.secondary)
+                            Text("Not returning").font(.caption).foregroundStyle(.quiet)
                         }
                     }
                     Spacer()
@@ -104,15 +109,14 @@ private struct ItemRow: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .tint(item.returning ? .primary : .secondary)
 
-            Stepper("\(item.quantity)", value: Binding(
+            Stepper(value: Binding(
                 get: { item.quantity },
                 set: { item.changeQuantity(by: $0 - item.quantity) }
-            ), in: 1...99)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .fixedSize()
+            ), in: 1...99) {
+                Text("\(item.quantity)").monospacedDigit().foregroundStyle(.quiet)
+            }
+            .fixedSize()
         }
         .onChange(of: item.quantity) { context.saveNow() }
     }
@@ -143,19 +147,23 @@ private struct ItemForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                HStack {
-                    if showIcons { EmojiField(emoji: $emoji, name: name, fallback: EmojiGuess.itemFallback) }
-                    TextField("Item name", text: $name)
-                }
-                TextField("Note, e.g. 1x white, 3x black", text: $note)
-                if bagsInTrip.count > 1 {
-                    Picker("Bag", selection: $bag) {
-                        ForEach(bagsInTrip) { candidate in
-                            Text(showIcons ? "\(candidate.emoji) \(candidate.name)" : candidate.name).tag(Optional(candidate))
+                Group {
+                    HStack {
+                        if showIcons { EmojiField(emoji: $emoji, name: name, fallback: EmojiGuess.itemFallback) }
+                        TextField("Item name", text: $name)
+                    }
+                    TextField("Note, e.g. 1x white, 3x black", text: $note)
+                    if bagsInTrip.count > 1 {
+                        Picker("Bag", selection: $bag) {
+                            ForEach(bagsInTrip) { candidate in
+                                Text(showIcons ? "\(candidate.emoji) \(candidate.name)" : candidate.name).tag(Optional(candidate))
+                            }
                         }
                     }
                 }
+                .listRowBackground(Color.card)
             }
+            .paperBackground()
             .navigationTitle("Edit item")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -17,7 +17,7 @@ struct TripPlansView: View {
                 ContentUnavailableView(
                     "No plans yet",
                     systemImage: "calendar",
-                    description: Text("Tap + to add a journey, a stay, or an idea.")
+                    description: Text("Tap + to add a journey, a stay, or an idea.").foregroundStyle(.quiet)
                 )
             } else {
                 List(trip.planSections) { section in
@@ -29,13 +29,14 @@ struct TripPlansView: View {
                                     Button("Delete", systemImage: "trash", role: .destructive) { delete(plan) }.tint(.red)
                                 }
                         }
+                        .listRowBackground(Color.card)
                     } header: {
                         heading(for: section)
                     }
                 }
             }
         }
-        .background(Color(.systemGroupedBackground))
+        .paperBackground()
         .navigationTitle("Plans")
         .toolbar {
             Button("Add plan", systemImage: "plus") { isAdding = true }
@@ -72,15 +73,14 @@ private struct PlanRow: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Image(systemName: plan.planCategory.symbol)
-                .foregroundStyle(Color.accentColor)
                 .accessibilityLabel(plan.planCategory.title)
             VStack(alignment: .leading, spacing: 2) {
                 Text(plan.title)
                 if !plan.location.isEmpty {
-                    Text(plan.location).font(.subheadline).foregroundStyle(.secondary)
+                    Text(plan.location).font(.subheadline).foregroundStyle(.quiet)
                 }
                 if !plan.notes.isEmpty {
-                    Text(plan.notes).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                    Text(plan.notes).font(.footnote).foregroundStyle(.quiet).lineLimit(2)
                 }
             }
             Spacer(minLength: 0)
@@ -121,18 +121,22 @@ private struct PlanForm: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField("Title", text: $title)
-                Picker("Type", selection: $category) {
-                    ForEach(PlanCategory.allCases, id: \.self) { Text($0.title).tag($0) }
+                Group {
+                    TextField("Title", text: $title)
+                    Picker("Type", selection: $category) {
+                        ForEach(PlanCategory.allCases, id: \.self) { Text($0.title).tag($0) }
+                    }
+                    TextField("Location", text: $location)
+                    Toggle("On a day", isOn: $isScheduled).tint(.gray)
+                    if isScheduled {
+                        // No limit to the trip's dates: a plan outside them has to keep its day.
+                        DatePicker("Day", selection: $date, displayedComponents: .date)
+                    }
+                    TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...)
                 }
-                TextField("Location", text: $location)
-                Toggle("On a day", isOn: $isScheduled).tint(.gray)
-                if isScheduled {
-                    // No limit to the trip's dates: a plan outside them has to keep its day.
-                    DatePicker("Day", selection: $date, displayedComponents: .date)
-                }
-                TextField("Notes", text: $notes, axis: .vertical).lineLimit(3...)
+                .listRowBackground(Color.card)
             }
+            .paperBackground()
             .navigationTitle(plan == nil ? "New plan" : "Edit plan")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

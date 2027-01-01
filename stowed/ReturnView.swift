@@ -15,13 +15,13 @@ struct ReturnView: View {
                 if progress.isComplete {
                     Label("Everything's accounted for. Safe travels home.", systemImage: "checkmark.seal.fill")
                         .font(.headline)
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(Color.spark)
                 }
                 if progress.expected == 0 {
                     ContentUnavailableView(
                         "Nothing expected home",
                         systemImage: "checklist",
-                        description: Text("Long press a greyed item to mark it returning, or add something new.")
+                        description: Text("Long press a greyed item to mark it returning, or add something new.").foregroundStyle(.quiet)
                     )
                 }
                 ForEach(trip.bags) { bag in
@@ -40,7 +40,7 @@ struct ReturnView: View {
             }
             .padding()
         }
-        .background(Color(.systemGroupedBackground))
+        .paperBackground()
         .navigationTitle("Return check")
         .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
         .sensoryFeedback(.success, trigger: progress.confirmed)
@@ -75,7 +75,7 @@ private struct ItemTile: View {
         // Without an icon the name alone is too short to tap, and would sit under the tick.
         .frame(maxWidth: .infinity, minHeight: minHeight)
         .padding(.vertical, 12)
-        .background(item.isReturnConfirmed ? Color.accentColor.opacity(0.25) : Color(.secondarySystemGroupedBackground),
+        .background(item.isReturnConfirmed ? Color.spark.opacity(0.15) : Color.card,
                     in: RoundedRectangle(cornerRadius: 14))
         .overlay(alignment: .topTrailing) {
             if let badge {
@@ -87,7 +87,7 @@ private struct ItemTile: View {
         }
         .overlay(alignment: .topLeading) {
             if item.isReturnConfirmed {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor).padding(6)
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.spark).padding(6)
             }
         }
         .saturation(item.returning ? 1 : 0)

@@ -37,9 +37,9 @@ struct TripArchive: View {
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(trip.name).font(.headline.width(.expanded))
-                                Text(trip.archiveDates).foregroundStyle(.secondary)
+                                Text(trip.archiveDates).foregroundStyle(.quiet)
                                 if let summary = trip.tripSummary {
-                                    Text(summary).foregroundStyle(.secondary)
+                                    Text(summary).foregroundStyle(.quiet)
                                 }
                             }
                             .font(.subheadline)
@@ -65,6 +65,7 @@ struct TripArchive: View {
             }
             .listRowBackground(Color.clear)
         }
+        .paperBackground()
         .navigationTitle("All trips")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Place or date")
     }
@@ -109,6 +110,13 @@ extension Trip {
     }
 }
 
+extension View {
+    // The one page background, for lists, forms and plain screens alike.
+    func paperBackground() -> some View {
+        scrollContentBackground(.hidden).background(Color.paper)
+    }
+}
+
 struct JourneyButton: View {
     let title: LocalizedStringKey
     let action: () -> Void
@@ -116,7 +124,7 @@ struct JourneyButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.headline).foregroundStyle(isEnabled ? Color(.systemBackground) : .secondary)
+            Text(title).font(.headline).foregroundStyle(isEnabled ? Color.paper : .quiet)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent).controlSize(.large)

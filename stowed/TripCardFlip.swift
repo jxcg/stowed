@@ -29,9 +29,9 @@ struct TripCardFlip<Front: View>: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(turned ? Color.primary : Color(white: 0.15))
+                .foregroundStyle(turned ? Color.ink : Color(white: 0.15))
                 .frame(width: 44, height: 44)
-                .background(turned ? Color(.tertiarySystemGroupedBackground) : Color.white.opacity(0.75), in: Circle())
+                .background(turned ? Color.paper : Color.white.opacity(0.75), in: Circle())
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -51,7 +51,7 @@ private struct PackedBack: View {
                     .lineLimit(2)
                 Text("^[\(trip.bags.count) bags](inflect: true) · ^[\(trip.itemCount) items](inflect: true)")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
             }
             .padding(.horizontal, 18)
             .padding(.top, 18)
@@ -60,7 +60,7 @@ private struct PackedBack: View {
             if trip.itemCount == 0 {
                 Text("Nothing packed yet")
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(.quiet)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
@@ -70,7 +70,7 @@ private struct PackedBack: View {
                                 LazyVStack(alignment: .leading, spacing: 6) {
                                     Text(bag.name)
                                         .font(.caption.weight(.semibold))
-                                        .foregroundStyle(.secondary)
+                                        .foregroundStyle(.quiet)
                                     ForEach(bag.itemsInPackingOrder) { item in
                                         row(item)
                                     }
@@ -85,10 +85,10 @@ private struct PackedBack: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.secondarySystemGroupedBackground))
+        .background(Color.card)
         .clipShape(RoundedRectangle(cornerRadius: 22))
         .overlay {
-            RoundedRectangle(cornerRadius: 22).strokeBorder(.primary.opacity(0.14))
+            RoundedRectangle(cornerRadius: 22).strokeBorder(Color.ink.opacity(0.14))
         }
         .aspectRatio(0.72, contentMode: .fit)
     }
@@ -98,13 +98,13 @@ private struct PackedBack: View {
             item.icon(size: 22).saturation(item.returning ? 1 : 0)
             Text(item.name).font(.subheadline).lineLimit(1)
             if item.quantity > 1 {
-                Text("×\(item.quantity)").font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                Text("×\(item.quantity)").font(.caption).foregroundStyle(.quiet).monospacedDigit()
             }
             Spacer(minLength: 0)
             if trip.hasStartedReturn, item.returning {
                 Image(systemName: item.isReturnConfirmed ? "checkmark.circle.fill" : "circle")
                     .font(.caption)
-                    .foregroundStyle(item.isReturnConfirmed ? Color.accentColor : Color.secondary)
+                    .foregroundStyle(item.isReturnConfirmed ? Color.spark : Color.quiet)
             }
         }
         .opacity(item.returning ? 1 : 0.5)
