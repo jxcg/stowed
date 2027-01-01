@@ -13,7 +13,7 @@ final class HomeFlowTests: XCTestCase {
         app.launchArguments = ["-tripsView", "journey"]
         app.launch()
         let names = createTripWithBagAndItem(app)
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["BackButton"].tap()
         app.buttons["I’m back home"].tap()
         app.buttons["Save keepsake"].tap()
         XCTAssertTrue(app.buttons["What I packed"].waitForExistence(timeout: 5))
@@ -25,7 +25,7 @@ final class HomeFlowTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", names.trip)).firstMatch.tap()
         app.buttons["What I packed"].tap()
         XCTAssertTrue(app.staticTexts["\(names.item) × 1"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["BackButton"].tap()
         app.buttons["Reopen trip"].tap()
         XCTAssertTrue(app.staticTexts[names.bag].waitForExistence(timeout: 5))
     }
@@ -57,7 +57,7 @@ final class HomeFlowTests: XCTestCase {
         app.launchArguments = ["-tripsView", "stack", "-showIcons", "NO"]
         app.launch()
         let trip = "Trip \(UUID().uuidString.prefix(8))"
-        app.tabBars.buttons["Trips"].tap()
+        app.buttons["Trips"].firstMatch.tap()
         app.buttons["Add trip"].tap()
         app.textFields["Trip name"].tap()
         app.textFields["Trip name"].typeText(trip)
@@ -90,7 +90,7 @@ final class HomeFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-tripsView", "deck"]
         app.launch()
-        app.tabBars.buttons["Trips"].tap()
+        app.buttons["Trips"].firstMatch.tap()
         for _ in 0..<2 {
             let name = "Trip \(UUID().uuidString.prefix(8))"
             app.buttons["Add trip"].tap()
@@ -98,7 +98,7 @@ final class HomeFlowTests: XCTestCase {
             field.tap()
             field.typeText(name)
             app.buttons["Create trip"].tap()
-            app.navigationBars[name].buttons.firstMatch.tap()
+            app.buttons["BackButton"].tap()
         }
 
         let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'BAGS'")).firstMatch
@@ -134,7 +134,7 @@ final class HomeFlowTests: XCTestCase {
         // No pause on purpose: autosave must not be what gets this to disk.
         app.terminate()
         app.launch()
-        app.tabBars.buttons["Trips"].tap()
+        app.buttons["Trips"].firstMatch.tap()
         let card = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", names.trip)).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10), "trip lost after termination")
         card.tap()
@@ -156,13 +156,13 @@ final class HomeFlowTests: XCTestCase {
         let second = "Bbb \(suffix)"
         let names = createTripWithBagAndItem(app, firstItem: first, secondItem: second)
 
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["BackButton"].tap()
         app.buttons["Start return check"].tap()
         app.buttons["Re-import everything I packed"].tap()
         app.staticTexts[names.bag].tap()
         app.buttons["Confirm \(first)"].tap()
         app.buttons["Uncheck \(first)"].tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["BackButton"].tap()
         let returnLink = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Return check")).firstMatch
         XCTAssertTrue(returnLink.waitForExistence(timeout: 10))
         returnLink.tap()
@@ -195,7 +195,7 @@ final class HomeFlowTests: XCTestCase {
         let bagName = "Bag \(suffix)"
         let itemName = firstItem ?? "Item \(suffix)"
 
-        app.tabBars.buttons["Trips"].tap()
+        app.buttons["Trips"].firstMatch.tap()
         app.buttons["Add trip"].tap()
         XCTAssertTrue(app.textFields["Trip name"].waitForExistence(timeout: 10))
         app.textFields["Trip name"].tap()

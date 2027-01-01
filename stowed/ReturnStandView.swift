@@ -1,10 +1,11 @@
 import SwiftData
 import SwiftUI
 
-// The return check one item at a time (#110): the item on the top half, big buttons on the
-// bottom half. Same ticks as the tile view, so the two can be mixed freely.
+// The return check one item at a time (#110): the item on one half of the screen, big buttons
+// on the other. Same ticks as the tile view, so the two can be mixed freely.
 struct ReturnStandView: View {
     let trip: Trip
+    @Environment(\.horizontalSizeClass) private var sizeClass
     // "Later" lasts for this visit only. Nothing about it is stored.
     @State private var putOff: Set<PersistentIdentifier> = []
 
@@ -12,13 +13,22 @@ struct ReturnStandView: View {
         let queue = trip.returnQueue
         let progress = trip.returnProgress
         let item = Trip.nextToCheck(in: queue, putOff: putOff)
-        VStack(spacing: 0) {
-            ReturnStandItem(item: item, isComplete: progress.isComplete)
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            ReturnStandButtons(item: item, queue: queue, putOff: $putOff)
-                .padding()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        let current = ReturnStandItem(item: item, isComplete: progress.isComplete)
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        let buttons = ReturnStandButtons(item: item, queue: queue, putOff: $putOff)
+            .padding()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+            if #available(iOS 27.1, *), sizeClass == .regular {
+                // A wide screen. On an open iPhone Duo the system keeps both parts clear of the fold (#111).
+                ArrangementView { current } secondary: { buttons }.arrangementViewStyle(.split)
+            } else {
+                VStack(spacing: 0) {
+                    current
+                    buttons
+                }
+            }
         }
         .paperBackground()
         .navigationTitle("One at a time")
