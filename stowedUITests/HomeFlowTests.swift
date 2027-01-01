@@ -84,7 +84,9 @@ final class HomeFlowTests: XCTestCase {
         XCTAssertEqual(app.textFields["Emoji"].value as? String, "🎒")
     }
 
-    // #146: opening an iPhone Duo rebuilds this form. Needs a Duo simulator on iOS 27.3 or later.
+    // #146: opening an iPhone Duo rebuilds this form. Needs a Duo simulator on iOS 27.3 or later,
+    // and Xcode 27.3 (Swift 6.4.4), the first whose tests can move the hinge.
+    #if compiler(>=6.4.4)
     @MainActor
     func testOpeningTheDuoKeepsAHalfTypedBagName() throws {
         guard let hinge = XCUIDevice.shared.hinge else { throw XCTSkip("No hinge") }
@@ -110,6 +112,7 @@ final class HomeFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         wait(for: [kept], timeout: 3)
     }
+    #endif
 
     @MainActor
     func testDeckSwipesChangeCardsWithoutOpeningATrip() {
