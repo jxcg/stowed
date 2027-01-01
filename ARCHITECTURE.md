@@ -43,7 +43,6 @@ all. A test in `ReturnTests.swift` fails if a new mandatory attribute forgets it
 | `ContentView.swift` | The trips screen: which layout is showing, create, delete, the toolbar menu. |
 | `TripDetailView.swift` | One trip: its bags, search, and the return check section. |
 | `BagDetailView.swift` | One bag as a list: rows with a quantity stepper, notes, quick add. |
-| `BagVisualView.swift` | The same bag drawn as a packed suitcase. Tapping ticks items during a return. |
 | `ReturnView.swift` | The return check across every bag in a trip, as tiles. |
 | `TripPlansView.swift` | One trip's plans, by day then Unscheduled, with the add and edit form. |
 
@@ -62,10 +61,8 @@ The trips screen can draw its cards two ways, chosen from the toolbar menu and r
 |---|---|
 | `TripCard.swift` | Draws one trip as a metal card. |
 | `TripCardSummary.swift` | The emoji row and trip details. |
-| `NeonInk.swift` | The visual bag's ground and rim. |
-| `Chrome.swift` | The visual bag's static metal texture. |
 | `TripCardFlip.swift` | The quick view and edit buttons, and the card's back. |
-| `CardPalette.swift` | Bag accents and print colours for each metal finish. |
+| `CardPalette.swift` | Print colours for each metal finish. |
 
 A card's palette is **decided once and stored on the trip**. `Trip.textureSeed` uses
 the name and creation time to place the sun, shape the ridge and select the luggage
@@ -99,9 +96,3 @@ exercise in the codebase. Nothing else depends on them.
 
 If an enum ends up with one case left, delete the enum and its `@AppStorage` line too, and
 call the surviving view directly. The compiler will point at every place that needs it.
-
-## Known overlap
-
-`ReturnView`'s tile and `BagVisualView`'s packed item draw similar things for different
-screens. They were left separate because the interactions differ; merge them if a third one
-shows up.

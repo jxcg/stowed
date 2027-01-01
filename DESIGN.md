@@ -1,7 +1,6 @@
 # Stowed — Design
 
-**Status: draft for the owner to edit.** Written 2026-09-19 from the decisions already taken
-in `SPEC.md` (decisions 17 to 25), so the visual bag view (#11) has something to build on.
+**Status: draft for the owner to edit.**
 Nothing here is new; where this file and `SPEC.md` disagree, `SPEC.md` wins.
 
 ## Feel
@@ -45,7 +44,5 @@ stamps. Quiet surfaces, one deep colour at a time, detail you notice on the seco
 
 ## Open
 
-- The visual suitcase and bag view (#11). Direction: the same card language turned into a
-  bag, one surface per bag, items as ordered marks rather than emoji stickers.
 - Icon and launch screen.
 - Dark mode is only checked for the trips page so far.

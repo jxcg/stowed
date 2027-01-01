@@ -1,17 +1,8 @@
 import SwiftUI
 
-// A saved palette selects the bag accent and the card's print inks.
+// A saved palette selects the card's print inks.
 enum CardPalette: String, CaseIterable {
     case oxblood, navy, forest, plum, slate, rust, teal, charcoal, ochre, bordeaux
-
-    var neonAccent: Double {
-        switch self {
-        case .teal, .slate, .navy: 0.52        // cyan
-        case .forest, .charcoal, .plum: 0.76   // violet
-        case .bordeaux, .oxblood, .rust, .ochre: 0.89  // magenta
-        }
-    }
-
 }
 
 enum MetalFinish {
