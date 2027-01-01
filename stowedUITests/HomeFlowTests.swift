@@ -18,6 +18,44 @@ final class HomeFlowTests: XCTestCase {
         XCUIDevice.shared.press(.home)
     }
 
+    @MainActor
+    func testDeckSwipesChangeCardsWithoutOpeningATrip() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-tripsView", "deck"]
+        app.launch()
+        app.tabBars.buttons["Trips"].tap()
+        for _ in 0..<2 {
+            let name = "Trip \(UUID().uuidString.prefix(8))"
+            app.buttons["Add trip"].tap()
+            let field = app.textFields["Trip name"]
+            field.tap()
+            field.typeText(name)
+            app.buttons["Create trip"].tap()
+            app.navigationBars[name].buttons.firstMatch.tap()
+        }
+
+        let card = app.buttons.matching(NSPredicate(format: "label CONTAINS 'BAGS'")).firstMatch
+        let start = card.label
+        app.pageIndicators["Trips"].coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+        let selected = card.label
+        XCTAssertNotEqual(selected, start)
+
+        let quick = app.buttons["Quick view"]
+        quick.tap()
+        let back = app.buttons["Back to the card"]
+        app.swipeUp(velocity: .fast)
+        XCTAssertTrue(back.exists)
+        back.tap()
+        app.swipeLeft()
+        XCTAssertTrue(quick.exists)
+        let next = card.label
+        XCTAssertNotEqual(next, selected)
+        app.swipeRight()
+        XCTAssertTrue(quick.exists)
+        XCTAssertNotEqual(card.label, next)
+    }
+
     // What no unit test can check: the data reached disk before the app died.
     @MainActor
     func testDataSurvivesImmediateTermination() {

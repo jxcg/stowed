@@ -26,8 +26,8 @@ An unticked item means you haven't checked it yet, not that it's missing.
 
 ## A little character for every trip
 
-Browse your trips as tactile cards, with textured surfaces and optional tilt-reactive
-lighting. Turn a card over for a quick look at what's packed, grouped by bag.
+Each trip gets a metal card with its own sunset print and luggage tag. Swipe through
+the deck or scroll through a stack. Tap Quick view to see what's packed, grouped by bag.
 
 ## With you, offline
 

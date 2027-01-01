@@ -56,14 +56,10 @@ private struct TripsLibraryView: View {
     @Query(sort: \Trip.createdAt, order: .reverse) private var trips: [Trip]
     // Swiping through the pack is the default library view (decision 27).
     @AppStorage("tripsView") private var view = TripsView.deck
-    // Off by default (decision 23). Nothing in the simulator; needs a real phone.
-    @AppStorage("motionEffect") private var motionEffect = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var motion = MotionReader()
     @AppStorage("dividerShape") private var dividerShape = DividerShape.ticket
     @State private var tripToDelete: Trip?
     @State private var deleteFailed = false
-    // The deck's top card, counted up as cards are swiped. It wraps round the trips.
+    // The deck's top card, shared with the fold panel.
     @State private var deckTop = 0
 
     // Most recent first, oldest last, in both views (decision 27).
@@ -74,22 +70,7 @@ private struct TripsLibraryView: View {
     var body: some View {
         NavigationStack(path: $path) {
             library
-            // Fill the screen so the fade's reader below starts at the top safe-area edge. The
-            // deck alone is shorter and sits centred, which would read an inset of zero.
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // Set once here, above the deck, so the deck can hand the live value to the top card
-            // alone. Set inside each card, it overrode that and every card redrew per tick.
-            .modifier(LiveTilt(motion: motion))
-            // Its own reader, so a safe-area change redraws the fade, not the whole screen.
-            .overlay(alignment: .top) {
-                GeometryReader { NavigationBlurFade(topInset: $0.safeAreaInsets.top) }
-                    // Out to the screen's side edges, so the fade does not stop in a hard line
-                    // at the iPhone Duo's status rail (#117).
-                    .ignoresSafeArea(edges: .horizontal)
-                    .allowsHitTesting(false)
-            }
             .navigationTitle("Trips")
-            .toolbarBackground(.hidden, for: .navigationBar)
             .navigationDestination(for: Trip.self) { TripDetailView(trip: $0) }
             .toolbar {
                 Menu("More", systemImage: "ellipsis") {
@@ -99,14 +80,9 @@ private struct TripsLibraryView: View {
                     Picker("Divider", selection: $dividerShape) {
                         ForEach(DividerShape.allCases, id: \.self) { Text($0.title).tag($0) }
                     }
-                    Toggle("Motion effect", isOn: $motionEffect)
                 }
                 Button("Add trip", systemImage: "plus", action: onAdd)
             }
-            .onAppear(perform: syncMotion)
-            .onDisappear(perform: motion.stop)
-            .onChange(of: motionEffect) { syncMotion() }
-            .onChange(of: reduceMotion) { syncMotion() }
             // Delete cascades to everything under the trip. Confirm first.
             .confirmationDialog(
                 "Delete \(tripToDelete?.name ?? "trip")?",
@@ -143,78 +119,36 @@ private struct TripsLibraryView: View {
             } cards: {
                 switch view {
                 case .deck: DeckView(trips: ordered, topIndex: $deckTop) { card($0) }
-                case .stack: stack
+                case .stack: stack(ordered)
                 }
             }
         }
     }
 
     // Every trip is a tall card in a vertical stack (decision 18).
-    private var stack: some View {
+    private func stack(_ ordered: [Trip]) -> some View {
         ScrollView {
             LazyVStack(spacing: 16) {
-                ForEach(orderedTrips) { card($0) }
+                ForEach(ordered) { card($0) }
             }
+            .padding(.horizontal, 22)
             .padding()
         }
     }
 
-    // Reads the phone's tilt only while this page is showing and the toggle is on.
-    private func syncMotion() {
-        if motionEffect, !reduceMotion { motion.start() } else { motion.stop() }
-    }
-
     private func card(_ trip: Trip) -> some View {
-        // Inset a little so a card never fills the screen edge to edge, and the pile behind shows.
         TripCardFlip(trip: trip, onEdit: { path.append(trip) }) {
             Button { path.append(trip) } label: {
-                TripCard(trip: trip, holographic: motion.isRunning)
+                TripCard(trip: trip)
             }
             .buttonStyle(.plain)
         }
         // A card as wide as a large iPhone and no wider. Without the cap it fills the iPhone
         // Duo's inner display and, at its fixed shape, grows taller than the screen (#115).
         .frame(maxWidth: 364)
-        .padding(.horizontal, 22)
         .contextMenu {
             Button("Delete", systemImage: "trash", role: .destructive) { tripToDelete = trip }
         }
-    }
-}
-
-// Passes the phone's tilt down to the cards. Reading the tilt here, not in the library body,
-// keeps a motion tick from re-evaluating the library and its sort: only this modifier's body
-// subscribes to the reader.
-private struct LiveTilt: ViewModifier {
-    let motion: MotionReader
-
-    func body(content: Content) -> some View {
-        content.environment(\.cardTilt, motion.tilt)
-    }
-}
-
-// A frosted strip behind the title that fades out over the top of the cards.
-// In: the height of the title bar (the top safe-area inset).
-// Out: solid frost behind the bar, then a 72pt fade below it. It never takes touches.
-private struct NavigationBlurFade: View {
-    let topInset: CGFloat
-
-    var body: some View {
-        let fade: CGFloat = 72
-        let height = topInset + fade
-        Rectangle()
-            .fill(.regularMaterial)
-            .frame(height: height)
-            .mask {
-                LinearGradient(stops: [
-                    .init(color: .white, location: 0),
-                    .init(color: .white, location: topInset / height),
-                    .init(color: .white.opacity(0.75), location: (topInset + fade * 0.3) / height),
-                    .init(color: .white.opacity(0.25), location: (topInset + fade * 0.7) / height),
-                    .init(color: .clear, location: 1)
-                ], startPoint: .top, endPoint: .bottom)
-            }
-            .offset(y: -topInset)
     }
 }
 

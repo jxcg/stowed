@@ -1,7 +1,5 @@
 import SwiftUI
 
-// Packing data is separate from the card's moving light, so tilt updates don't need to
-// sort the inventory or recount the return check.
 struct TripCardChips: View {
     let trip: Trip
     let background: Color
@@ -40,7 +38,6 @@ struct TripCardChips: View {
 struct TripCardDetails: View {
     let trip: Trip
     let text: Color
-    let shadow: Color
 
     private var days: Int? {
         guard let start = trip.startDate, let end = trip.endDate else { return nil }
@@ -66,7 +63,6 @@ struct TripCardDetails: View {
             }
         }
         .foregroundStyle(text)
-        .shadow(color: shadow.opacity(0.55), radius: 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.top, 12)
