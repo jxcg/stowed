@@ -112,6 +112,54 @@ final class HomeFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         wait(for: [kept], timeout: 3)
     }
+
+    @MainActor
+    func testAnOpenDuoShowsTheWholeTripBesideTheSameScreen() throws {
+        guard let hinge = XCUIDevice.shared.hinge else { throw XCTSkip("No hinge") }
+        continueAfterFailure = false
+        // Waits out the move between displays.
+        func fold(_ angle: Double) { hinge.angle = angle; Thread.sleep(forTimeInterval: 2) }
+        XCUIDevice.shared.orientation = .portrait
+        fold(0)
+        defer { XCUIDevice.shared.orientation = .portrait; hinge.angle = 0 }
+        let app = XCUIApplication()
+        app.launchArguments = ["-tripsView", "journey"]
+        app.launch()
+        let names = createTripWithBagAndItem(app)
+        app.buttons["BackButton"].tap()
+        app.buttons["Add bag"].firstMatch.tap()
+        app.textFields["Bag name"].tap()
+        app.textFields["Bag name"].typeText("Spare")
+        app.buttons["Save"].tap()
+        app.staticTexts["Spare"].firstMatch.tap()
+        app.textFields["Add item"].tap()
+        app.textFields["Add item"].typeText("Blue sc")
+        let packed = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", names.item)).firstMatch
+        XCTAssertFalse(packed.exists)
+
+        // Open: the other bag's item appears on the left. The screen being used stays on the right.
+        fold(.pi)
+        XCTAssertTrue(packed.waitForExistence(timeout: 5))
+        let field = app.textFields["Add item"]
+        XCTAssertEqual(field.value as? String, "Blue sc")
+        XCTAssertLessThan(packed.frame.maxX, field.frame.minX)
+
+        fold(0)
+        XCTAssertFalse(packed.exists)
+        XCTAssertEqual(field.value as? String, "Blue sc")
+
+        // One at a time: the item and its button stay together on the right, every item on the left.
+        app.buttons["BackButton"].tap()
+        app.buttons["Start return check"].tap()
+        app.buttons["Re-import everything I packed"].tap()
+        app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Return check")).firstMatch.tap()
+        app.buttons["One at a time"].tap()
+        fold(.pi)
+        let middle = app.windows.firstMatch.frame.midX
+        XCTAssertGreaterThan(app.descendants(matching: .any)["currentItem"].frame.midX, middle)
+        XCTAssertGreaterThan(app.buttons["Got it"].frame.midX, middle)
+        XCTAssertLessThan(app.buttons.matching(NSPredicate(format: "label == %@", names.item)).firstMatch.frame.maxX, middle)
+    }
     #endif
 
     @MainActor

@@ -31,11 +31,12 @@ struct TripPlansView: View {
                         }
                         .listRowBackground(Color.card)
                     } header: {
-                        heading(for: section)
+                        PlanHeading(section: section)
                     }
                 }
             }
         }
+        .besideGlance(of: trip, title: "Plans", without: .plans)
         .paperBackground()
         .navigationTitle("Plans")
         .toolbar {
@@ -55,9 +56,13 @@ struct TripPlansView: View {
     private func delete(_ plan: TripPlan) {
         deleteFailed = !context.deleteNow(plan)
     }
+}
 
-    // In: a section. Out: its date with the year, since a plan can sit outside the trip's dates.
-    @ViewBuilder private func heading(for section: PlanSection) -> some View {
+// In: a section. Out: its date with the year, since a plan can sit outside the trip's dates.
+struct PlanHeading: View {
+    let section: PlanSection
+
+    var body: some View {
         if let key = section.day, let date = PlanDay().date(for: key) {
             Text(date, format: .dateTime.weekday(.wide).day().month(.wide).year())
         } else {
@@ -67,7 +72,7 @@ struct TripPlansView: View {
 }
 
 // symbol | title, then location and notes when they exist.
-private struct PlanRow: View {
+struct PlanRow: View {
     let plan: TripPlan
 
     var body: some View {

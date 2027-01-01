@@ -16,13 +16,14 @@ struct TripDetailView: View {
     @State private var deleteFailed = false
     @State private var query = ""
     @State private var isStartingReturn = false
+    @Environment(\.fitsTwoHalves) private var fitsTwoHalves
 
     var body: some View {
         Group {
             if !query.isEmpty {
                 searchResults
-            } else if #available(iOS 27.1, *), sizeClass == .regular {
-                // A wide screen. On an open iPhone Duo the system keeps both parts clear of the fold.
+            } else if #available(iOS 27.1, *), sizeClass == .regular, !fitsTwoHalves {
+                // Regular width without room for two halves. On an open iPhone Duo the system keeps both parts clear of the fold.
                 ArrangementView {
                     // No scrolling: the picture shrinks to leave room for the trip name.
                     picture.padding().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -34,6 +35,7 @@ struct TripDetailView: View {
                 list(showsPicture: true)
             }
         }
+        .besideGlance(of: trip)
         .paperBackground()
         .navigationTitle(onAddTrip == nil ? trip.name : "Stowed")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an item")
@@ -158,6 +160,7 @@ private extension TripDetailView {
                 .listRowBackground(Color.card)
             }
         }
+        .besideGlance(of: trip, title: "What I packed", without: bags.count == trip.bags.count ? .bags : nil)
         .paperBackground()
         .navigationTitle("What I packed")
     }

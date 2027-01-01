@@ -14,7 +14,7 @@ struct BagDetailView: View {
 
     var body: some View {
         List {
-            Group {
+            Section {
                 if bag.items.isEmpty {
                     ContentUnavailableView(
                         "Nothing packed yet",
@@ -51,6 +51,7 @@ struct BagDetailView: View {
                 .listRowBackground(Color.card)
             }
         }
+        .besideGlance(of: bag.trip, title: bag.name)
         .paperBackground()
         .navigationTitle(bag.name)
         .sheet(item: $itemToEdit) { ItemForm(item: $0) }

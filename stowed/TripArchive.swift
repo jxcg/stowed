@@ -65,6 +65,7 @@ struct TripArchive: View {
             }
             .listRowBackground(Color.clear)
         }
+        .besideGlance(of: Trip.featured(in: trips), showsName: true)
         .paperBackground()
         .navigationTitle("All trips")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Place or date")

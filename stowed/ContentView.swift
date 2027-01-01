@@ -18,6 +18,8 @@ struct ContentView: View {
     // by a binding with bags pushed by value on top lost the first tap on a bag row and then
     // dropped the trip from the back stack (#103).
     @State private var tripsPath = NavigationPath()
+    @Environment(\.verticalSizeClass) private var heightClass
+    @State private var isWide = false
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -44,6 +46,9 @@ struct ContentView: View {
                 tripsPath = NavigationPath([trip])
             }
         }
+        // Width, not shape: the keyboard changes the height.
+        .onGeometryChange(for: Bool.self) { $0.size.width > 700 } action: { isWide = $0 }
+        .environment(\.fitsTwoHalves, isWide && heightClass == .regular)
         // Ember: ink for text and controls, spark only for what is done.
         .tint(.ink)
         .foregroundStyle(.ink)
@@ -63,7 +68,7 @@ private struct TripsLibraryView: View {
     @AppStorage("showIcons") private var showIcons = false
     @State private var tripToDelete: Trip?
     @State private var deleteFailed = false
-    // The deck's top card, shared with the panel beside it.
+    // The deck's top card, shared with the glance beside it.
     @State private var deckTop = 0
 
     // Most recent first, oldest last, in both views (decision 27).
@@ -122,7 +127,7 @@ private struct TripsLibraryView: View {
         }
     }
 
-    // The page's content: the empty state, or the cards with a panel beside them on a wide screen.
+    // The page's content: the empty state, or the cards, with a trip at a glance beside them on an open iPhone Duo.
     @ViewBuilder private var library: some View {
         if trips.isEmpty {
             ScrollView {
@@ -143,13 +148,8 @@ private struct TripsLibraryView: View {
             let ordered = orderedTrips
             // Deck: the card on top. Stack: the newest trip.
             let featured = ordered[view == .deck ? deckTop % ordered.count : 0]
-            if #available(iOS 27.1, *) {
-                // The panel only appears on a screen wide enough for two, such as an open iPhone Duo.
-                ArrangementView { cards(ordered) } secondary: { ScrollView { TripSpreadPanel(trip: featured) } }
-                    .arrangementViewStyle(.split.axes(.horizontal))
-            } else {
-                cards(ordered)
-            }
+            cards(ordered)
+                .besideGlance(of: featured, showsName: true)
         }
     }
 

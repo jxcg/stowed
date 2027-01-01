@@ -5,6 +5,48 @@ import SwiftUI
 // Unticked is plain on purpose: "not looked at yet", never "missing".
 struct ReturnView: View {
     let trip: Trip
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.fitsTwoHalves) private var fitsTwoHalves
+
+    var body: some View {
+        let progress = trip.returnProgress
+        Group {
+            if #available(iOS 27.1, *), sizeClass == .regular {
+                // Room for both ways to check. Side by side, the tiles stay on the right, as on a
+                // closed phone. Stacked, the buttons go below the fold, near your hands.
+                let next = ReturnStandView(trip: trip)
+                    .environment(\.horizontalSizeClass, .compact).environment(\.fitsTwoHalves, false)
+                ArrangementView {
+                    if fitsTwoHalves { next } else { ReturnTiles(trip: trip) }
+                } secondary: {
+                    if fitsTwoHalves { ReturnTiles(trip: trip) } else { next }
+                }
+                .arrangementViewStyle(.split)
+            } else {
+                ReturnTiles(trip: trip)
+                    .sensoryFeedback(.success, trigger: progress.confirmed)
+                    .toolbar {
+                        // A destination link, like the link that pushed this screen. A value link from
+                        // here does not push; #113 moves the whole stack to value links.
+                        NavigationLink {
+                            ReturnStandView(trip: trip)
+                                .navigationTitle("One at a time")
+                                .navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            Label("One at a time", systemImage: "rectangle.split.1x2")
+                        }
+                    }
+            }
+        }
+        .paperBackground()
+        .navigationTitle("Return check")
+        .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
+    }
+}
+
+// Every item, by bag. Also the left half beside "One at a time" on an open iPhone Duo.
+struct ReturnTiles: View {
+    let trip: Trip
 
     private let columns = [GridItem(.adaptive(minimum: 88), spacing: 12)]
 
@@ -39,19 +81,6 @@ struct ReturnView: View {
                 }
             }
             .padding()
-        }
-        .paperBackground()
-        .navigationTitle("Return check")
-        .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
-        .sensoryFeedback(.success, trigger: progress.confirmed)
-        .toolbar {
-            // A destination link, like the link that pushed this screen. A value link from
-            // here does not push; #113 moves the whole stack to value links.
-            NavigationLink {
-                ReturnStandView(trip: trip)
-            } label: {
-                Label("One at a time", systemImage: "rectangle.split.1x2")
-            }
         }
     }
 }

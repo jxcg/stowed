@@ -1,11 +1,11 @@
 import SwiftData
 import SwiftUI
 
-// The return check one item at a time (#110): the item on one half of the screen, big buttons
-// on the other. Same ticks as the tile view, so the two can be mixed freely.
+// The return check one item at a time (#110): the item, then the buttons. Same ticks as the tile view, so the two can be mixed freely.
 struct ReturnStandView: View {
     let trip: Trip
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.fitsTwoHalves) private var fitsTwoHalves
     // "Later" lasts for this visit only. Nothing about it is stored.
     @State private var putOff: Set<PersistentIdentifier> = []
 
@@ -18,21 +18,22 @@ struct ReturnStandView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         let buttons = ReturnStandButtons(item: item, queue: queue, putOff: $putOff)
             .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        let stacked = VStack(spacing: 0) {
+            current
+            buttons
+        }
         Group {
-            if #available(iOS 27.1, *), sizeClass == .regular {
+            if #available(iOS 27.1, *), fitsTwoHalves {
+                // The same screen as on a closed phone, with every item beside it (#148).
+                ArrangementView { ReturnTiles(trip: trip) } secondary: { stacked }.arrangementViewStyle(.split)
+            } else if #available(iOS 27.1, *), sizeClass == .regular {
                 // A wide screen. On an open iPhone Duo the system keeps both parts clear of the fold (#111).
-                ArrangementView { current } secondary: { buttons }.arrangementViewStyle(.split)
+                ArrangementView { current } secondary: { buttons.frame(maxHeight: .infinity) }.arrangementViewStyle(.split)
             } else {
-                VStack(spacing: 0) {
-                    current
-                    buttons
-                }
+                stacked
             }
         }
         .paperBackground()
-        .navigationTitle("One at a time")
-        .navigationBarTitleDisplayMode(.inline)
         .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
         .sensoryFeedback(.success, trigger: progress.confirmed)
     }
@@ -93,27 +94,19 @@ private struct ReturnStandButtons: View {
         // Side by side until the text is too large to share a row.
         let row = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
         VStack {
-            Button(action: confirm) {
-                Label("Got it", systemImage: "checkmark")
-                    .font(.largeTitle)
-                    .bold()
-                    .foregroundStyle(item == nil ? Color.quiet : Color.paper)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-
+            JourneyButton(title: "Got it", action: confirm)
             row {
                 Button(action: putOffCurrent) {
-                    Label("Later", systemImage: "arrow.uturn.down").frame(maxWidth: .infinity)
+                    Text("Later").frame(maxWidth: .infinity)
                 }
                 .disabled(queue.count < 2)
 
                 Button(action: markNotReturning) {
-                    Label("Not returning", systemImage: "arrow.uturn.left.circle").frame(maxWidth: .infinity)
+                    Text("Not returning").frame(maxWidth: .infinity)
                 }
             }
             .buttonStyle(.bordered)
-            .controlSize(.extraLarge)
+            .controlSize(.large)
         }
         .disabled(item == nil)
     }
