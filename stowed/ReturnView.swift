@@ -15,7 +15,7 @@ struct ReturnView: View {
         Group {
             if #available(iOS 27.1, *), sizeClass == .regular {
                 // Room for both ways to check. Side by side, the tiles stay on the right, as on a
-                // closed phone. Stacked, the big buttons go below the fold, near your hands.
+                // closed phone. Stacked, the buttons go below the fold, near your hands.
                 let next = ReturnStandView(trip: trip).environment(\.horizontalSizeClass, .compact)
                 ArrangementView {
                     if fitsTwoHalves { next } else { tiles }
