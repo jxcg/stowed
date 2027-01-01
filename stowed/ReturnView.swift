@@ -5,12 +5,43 @@ import SwiftUI
 // Unticked is plain on purpose: "not looked at yet", never "missing".
 struct ReturnView: View {
     let trip: Trip
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let columns = [GridItem(.adaptive(minimum: 88), spacing: 12)]
 
     var body: some View {
         let progress = trip.returnProgress
-        ScrollView {
+        Group {
+            if #available(iOS 27.1, *), sizeClass == .regular {
+                // A wide screen has room for both ways to check. The next item stays one column in its half.
+                ArrangementView { tiles } secondary: {
+                    ReturnStandView(trip: trip).environment(\.horizontalSizeClass, .compact)
+                }
+                .arrangementViewStyle(.split)
+            } else {
+                tiles
+                    .sensoryFeedback(.success, trigger: progress.confirmed)
+                    .toolbar {
+                        // A destination link, like the link that pushed this screen. A value link from
+                        // here does not push; #113 moves the whole stack to value links.
+                        NavigationLink {
+                            ReturnStandView(trip: trip)
+                                .navigationTitle("One at a time")
+                                .navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            Label("One at a time", systemImage: "rectangle.split.1x2")
+                        }
+                    }
+            }
+        }
+        .paperBackground()
+        .navigationTitle("Return check")
+        .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
+    }
+
+    private var tiles: some View {
+        let progress = trip.returnProgress
+        return ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
                 if progress.isComplete {
                     Label("Everything's accounted for. Safe travels home.", systemImage: "checkmark.seal.fill")
@@ -39,19 +70,6 @@ struct ReturnView: View {
                 }
             }
             .padding()
-        }
-        .paperBackground()
-        .navigationTitle("Return check")
-        .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
-        .sensoryFeedback(.success, trigger: progress.confirmed)
-        .toolbar {
-            // A destination link, like the link that pushed this screen. A value link from
-            // here does not push; #113 moves the whole stack to value links.
-            NavigationLink {
-                ReturnStandView(trip: trip)
-            } label: {
-                Label("One at a time", systemImage: "rectangle.split.1x2")
-            }
         }
     }
 }

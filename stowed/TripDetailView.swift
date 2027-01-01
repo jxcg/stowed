@@ -4,6 +4,7 @@ import SwiftUI
 struct TripDetailView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var heightClass
     let trip: Trip
     var onAddTrip: (() -> Void)?
     @State private var saving = false
@@ -16,6 +17,12 @@ struct TripDetailView: View {
     @State private var deleteFailed = false
     @State private var query = ""
     @State private var isStartingReturn = false
+    @State private var openBag: Bag?
+    @State private var itemName = ""
+    @State private var isWide = false
+
+    // Not on a Pro Max held sideways: it is wide but too short, and the bags would start off screen.
+    private var fitsBagBeside: Bool { isWide && heightClass == .regular }
 
     var body: some View {
         Group {
@@ -23,17 +30,25 @@ struct TripDetailView: View {
                 searchResults
             } else if #available(iOS 27.1, *), sizeClass == .regular {
                 // A wide screen. On an open iPhone Duo the system keeps both parts clear of the fold.
+                // Side by side there is room for a bag. Stacked, the trip itself needs both parts.
                 ArrangementView {
-                    // No scrolling: the picture shrinks to leave room for the trip name.
-                    picture.padding().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    if fitsBagBeside {
+                        list(showsPicture: true, besideBag: true)
+                    } else {
+                        // No scrolling: the picture shrinks to leave room for the trip name.
+                        picture.padding().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    }
                 } secondary: {
-                    list(showsPicture: false)
+                    if fitsBagBeside { bagPane.padding(.leading, 8) } else { list(showsPicture: false) }
                 }
                 .arrangementViewStyle(.split)
             } else {
                 list(showsPicture: true)
             }
         }
+        // Width, not shape: the keyboard changes the height.
+        .onGeometryChange(for: Bool.self) { $0.size.width > 700 } action: { isWide = $0 }
+        .onChange(of: shownBag) { itemName = "" }
         .paperBackground()
         .navigationTitle(onAddTrip == nil ? trip.name : "Stowed")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an item")
@@ -95,18 +110,37 @@ private extension TripDetailView {
         }
     }
 
-    func list(showsPicture: Bool) -> some View {
+    // The first bag until one is picked, and again if the picked one is deleted.
+    var shownBag: Bag? { trip.bags.first { $0 == openBag } ?? trip.bags.first }
+
+    @ViewBuilder var bagPane: some View {
+        if trip.bags.isEmpty {
+            ContentUnavailableView("No bags yet", systemImage: "suitcase")
+        } else if trip.savedAt != nil {
+            packedList(trip.bags)
+        } else if let bag = shownBag {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(bag.name).font(.title3.bold()).padding([.horizontal, .top])
+                    .accessibilityAddTraits(.isHeader)
+                BagDetailView(bag: bag, newName: $itemName).id(bag.id)
+            }
+        }
+    }
+
+    func list(showsPicture: Bool, besideBag: Bool = false) -> some View {
         List {
             if showsPicture {
                 picture
+                    // Short enough beside a bag to keep the main button on screen.
+                    .frame(maxHeight: besideBag ? 190 : nil, alignment: .topLeading)
                     .padding(.bottom, 8)
                     .listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparator(.hidden)
             }
             if trip.savedAt == nil {
-                bags
-            } else if !trip.bags.isEmpty {
+                bags(besideBag: besideBag)
+            } else if !trip.bags.isEmpty && !besideBag {
                 NavigationLink {
-                    packedList(trip.bags)
+                    packedList(trip.bags).navigationTitle("What I packed")
                 } label: {
                     Text("What I packed").font(.headline)
                 }
@@ -159,7 +193,6 @@ private extension TripDetailView {
             }
         }
         .paperBackground()
-        .navigationTitle("What I packed")
     }
 
     func setSaved(_ date: Date?) {
@@ -171,18 +204,30 @@ private extension TripDetailView {
         }
     }
 
-    var bags: some View {
+    func bags(besideBag: Bool) -> some View {
         Section {
             ForEach(trip.bags) { bag in
-                NavigationLink { BagDetailView(bag: bag) } label: {
-                    HStack {
-                        bag.icon(size: 36)
-                        Text(bag.name).font(.headline)
-                        Spacer()
-                        Text("^[\(bag.items.reduce(0) { $0 + $1.quantity }) items](inflect: true)")
-                            .font(.subheadline).foregroundStyle(.quiet)
+                let isShown = besideBag && bag == shownBag
+                let label = HStack {
+                    bag.icon(size: 36)
+                    Text(bag.name).font(.headline)
+                    Spacer()
+                    Text("^[\(bag.items.reduce(0) { $0 + $1.quantity }) items](inflect: true)")
+                        .font(.subheadline).foregroundStyle(.quiet)
+                }
+                Group {
+                    if besideBag {
+                        Button { openBag = bag } label: { label.contentShape(Rectangle()) }
+                            .accessibilityAddTraits(isShown ? .isSelected : [])
+                            .listRowSeparator(.hidden)
+                    } else {
+                        NavigationLink {
+                            BagDetailView(bag: bag, newName: $itemName).navigationTitle(bag.name)
+                                .onAppear { openBag = bag }
+                        } label: { label }
                     }
                 }
+                .listRowBackground(Color.card.opacity(isShown ? 1 : 0).clipShape(.rect(cornerRadius: 12)))
                 .swipeActions {
                     Button("Delete", systemImage: "trash", role: .destructive) { bagToDelete = bag }.tint(.red)
                     Button("Rename", systemImage: "pencil") { bagName = bag.name; bagToEdit = bag }.tint(.gray)
@@ -215,8 +260,11 @@ private extension TripDetailView {
             List(matches) { item in
                 if let bag = item.bag {
                     NavigationLink {
-                        if trip.savedAt == nil { BagDetailView(bag: bag) }
-                        else { packedList([bag]) }
+                        if trip.savedAt == nil {
+                            BagDetailView(bag: bag, newName: $itemName).navigationTitle(bag.name)
+                                .onAppear { openBag = bag }
+                        }
+                        else { packedList([bag]).navigationTitle("What I packed") }
                     } label: {
                         HStack {
                             VStack(alignment: .leading) {

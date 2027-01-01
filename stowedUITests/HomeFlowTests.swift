@@ -112,6 +112,59 @@ final class HomeFlowTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2)
         wait(for: [kept], timeout: 3)
     }
+
+    @MainActor
+    func testAnOpenDuoShowsABagBesideTheTrip() throws {
+        guard let hinge = XCUIDevice.shared.hinge else { throw XCTSkip("No hinge") }
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+        hinge.angle = .pi
+        defer { XCUIDevice.shared.orientation = .portrait; hinge.angle = 0 }
+        let app = XCUIApplication()
+        app.launchArguments = ["-tripsView", "journey"]
+        app.launch()
+        app.buttons["Add trip"].tap()
+        app.textFields["Trip name"].tap()
+        app.textFields["Trip name"].typeText("Trip \(UUID().uuidString.prefix(8))")
+        app.buttons["Create trip"].tap()
+        for (button, bag) in [("Add your first bag", "Backpack"), ("Add bag", "Suitcase")] {
+            app.buttons[button].firstMatch.tap()
+            app.textFields["Bag name"].tap()
+            app.textFields["Bag name"].typeText(bag)
+            app.buttons["Save"].tap()
+        }
+
+        // Picking a bag fills the other half. The trip stays.
+        app.staticTexts["Suitcase"].firstMatch.tap()
+        app.textFields["Add item"].tap()
+        app.textFields["Add item"].typeText("Jacket\n")
+        XCTAssertTrue(app.buttons["Jacket"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["My bags"].exists)
+
+        // Closing and opening keeps the picked bag, not the first one, and a half-typed item.
+        app.textFields["Add item"].typeText("Blue sc")
+        hinge.angle = 0
+        // Wait out each move between displays before looking.
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(app.buttons["Jacket"].exists)
+        hinge.angle = .pi
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(app.buttons["Jacket"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.textFields["Add item"].value as? String, "Blue sc")
+
+        // Turned, there is no room beside the trip, so a bag opens as its own screen.
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(app.buttons["Jacket"].waitForNonExistence(timeout: 5))
+        app.staticTexts["Backpack"].firstMatch.tap()
+        XCTAssertTrue(app.textFields["Add item"].waitForExistence(timeout: 5))
+        XCTAssertNotEqual(app.textFields["Add item"].value as? String, "Blue sc")
+        app.buttons["BackButton"].tap()
+
+        // Turned back, the bag just opened is the one beside the trip.
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(app.textFields["Add item"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["Jacket"].exists)
+    }
     #endif
 
     @MainActor

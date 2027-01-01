@@ -5,7 +5,8 @@ import SwiftUI
 struct BagDetailView: View {
     @Environment(\.modelContext) private var context
     let bag: Bag
-    @State private var newName = ""
+    // Kept by the trip screen: folding an iPhone Duo removes this list and would clear it (#148).
+    @Binding var newName: String
     @State private var itemToEdit: Item?
     @State private var deleteFailed = false
     @FocusState private var addFieldFocused: Bool
@@ -52,7 +53,6 @@ struct BagDetailView: View {
             }
         }
         .paperBackground()
-        .navigationTitle(bag.name)
         .sheet(item: $itemToEdit) { ItemForm(item: $0) }
         .alert("Couldn’t delete", isPresented: $deleteFailed) {
             Button("OK", role: .cancel) { }

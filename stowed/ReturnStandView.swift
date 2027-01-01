@@ -31,8 +31,6 @@ struct ReturnStandView: View {
             }
         }
         .paperBackground()
-        .navigationTitle("One at a time")
-        .navigationBarTitleDisplayMode(.inline)
         .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
         .sensoryFeedback(.success, trigger: progress.confirmed)
     }
@@ -112,6 +110,8 @@ private struct ReturnStandButtons: View {
                     Label("Not returning", systemImage: "arrow.uturn.left.circle").frame(maxWidth: .infinity)
                 }
             }
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            .minimumScaleFactor(0.75)
             .buttonStyle(.bordered)
             .controlSize(.extraLarge)
         }
