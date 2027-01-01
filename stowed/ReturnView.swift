@@ -6,6 +6,7 @@ import SwiftUI
 struct ReturnView: View {
     let trip: Trip
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.fitsTwoHalves) private var fitsTwoHalves
 
     private let columns = [GridItem(.adaptive(minimum: 88), spacing: 12)]
 
@@ -13,9 +14,13 @@ struct ReturnView: View {
         let progress = trip.returnProgress
         Group {
             if #available(iOS 27.1, *), sizeClass == .regular {
-                // A wide screen has room for both ways to check. The next item stays one column in its half.
-                ArrangementView { tiles } secondary: {
-                    ReturnStandView(trip: trip).environment(\.horizontalSizeClass, .compact)
+                // Room for both ways to check. Side by side, the tiles stay on the right, as on a
+                // closed phone. Stacked, the big buttons go below the fold, near your hands.
+                let next = ReturnStandView(trip: trip).environment(\.horizontalSizeClass, .compact)
+                ArrangementView {
+                    if fitsTwoHalves { next } else { tiles }
+                } secondary: {
+                    if fitsTwoHalves { tiles } else { next }
                 }
                 .arrangementViewStyle(.split)
             } else {

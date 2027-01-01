@@ -5,17 +5,17 @@ import SwiftUI
 struct BagDetailView: View {
     @Environment(\.modelContext) private var context
     let bag: Bag
-    // Kept by the trip screen: folding an iPhone Duo removes this list and would clear it (#148).
-    @Binding var newName: String
+    @State private var newName = ""
     @State private var itemToEdit: Item?
     @State private var deleteFailed = false
+    @Environment(\.fitsTwoHalves) private var fitsTwoHalves
     @FocusState private var addFieldFocused: Bool
 
     private var trimmedNewName: String { newName.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         List {
-            Group {
+            Section {
                 if bag.items.isEmpty {
                     ContentUnavailableView(
                         "Nothing packed yet",
@@ -36,6 +36,9 @@ struct BagDetailView: View {
                             }
                     }
                 }
+            } header: {
+                // The page title sits over the left half, so the bag needs its own name here.
+                if fitsTwoHalves { Text(bag.name).font(.title3.bold()) }
             }
             .listRowBackground(Color.card)
 
@@ -52,7 +55,9 @@ struct BagDetailView: View {
                 .listRowBackground(Color.card)
             }
         }
+        .besideGlance(of: bag.trip, fits: fitsTwoHalves)
         .paperBackground()
+        .navigationTitle(fitsTwoHalves ? bag.trip?.name ?? bag.name : bag.name)
         .sheet(item: $itemToEdit) { ItemForm(item: $0) }
         .alert("Couldn’t delete", isPresented: $deleteFailed) {
             Button("OK", role: .cancel) { }
