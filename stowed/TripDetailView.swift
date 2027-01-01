@@ -150,7 +150,7 @@ private extension TripDetailView {
             ForEach(trip.bags) { bag in
                 NavigationLink { BagDetailView(bag: bag) } label: {
                     HStack {
-                        Text(bag.emoji)
+                        bag.icon(size: 36)
                         Text(bag.name).font(.headline)
                         Spacer()
                         Text("^[\(bag.items.reduce(0) { $0 + $1.quantity }) items](inflect: true)")
@@ -194,11 +194,12 @@ private extension TripDetailView {
                     } label: {
                         HStack {
                             VStack(alignment: .leading) {
-                                Text("\(item.emoji) \(item.name)")
+                                Text(item.name)
                                 if !item.note.isEmpty { Text(item.note).font(.caption).foregroundStyle(.secondary) }
                             }
                             Spacer()
-                            Text("\(bag.emoji) \(bag.name)").fontWeight(.semibold)
+                            bag.icon(size: 26)
+                            Text(bag.name).fontWeight(.semibold)
                         }
                     }
                 }
@@ -230,7 +231,7 @@ private struct BagForm: View {
         NavigationStack {
             Form {
                 HStack {
-                    EmojiField(emoji: $emoji, placeholder: EmojiGuess.bagFallback)
+                    EmojiField(emoji: $emoji, name: name, fallback: EmojiGuess.bagFallback)
                     TextField("Bag name", text: $name)
                         .onChange(of: name) { _, new in
                             // Only overwrite our own guess. Anything the user typed stays.

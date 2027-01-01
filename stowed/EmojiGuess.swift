@@ -52,15 +52,68 @@ enum EmojiGuess {
     }
 }
 
-// One-character text field. The system emoji keyboard does the picking.
-struct EmojiField: View {
-    @Binding var emoji: String
-    let placeholder: String
+// Older trips store the symbol, not whether it was chosen or suggested. Only
+// substitute artwork when the symbol still matches the suggestion for this name.
+struct PackingIcon: View {
+    let name: String
+    var emoji: String = ""
+    var fallback = EmojiGuess.itemFallback
+    var size: CGFloat = 28
+
+    private static let artwork: [String: ImageResource] = [
+        "🎒": .packBackpack, "🧳": .packSuitcase, "🛍️": .packDuffel, "👜": .packTote,
+        "🛂": .packPassport, "🔌": .packCharger, "🎧": .packHeadphones, "📷": .packCamera,
+        "🧦": .packSocks, "👕": .packShirt, "👟": .packSneakers, "🧥": .packJacket,
+        "🍶": .packBottle, "🧴": .packSunscreen, "🪥": .packToothbrush, "📦": .packParcel
+    ]
 
     var body: some View {
-        TextField(placeholder, text: $emoji)
-            .frame(width: 44)
+        let suggested = EmojiGuess.guess(for: name, fallback: fallback)
+        let symbol = emoji.isEmpty ? suggested : emoji
+        Group {
+            if symbol == suggested, let image = Self.artwork[symbol] {
+                Image(image).resizable().scaledToFit()
+            } else {
+                Text(symbol).font(.system(size: size * 0.8))
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(symbol == suggested)
+    }
+}
+
+extension Bag {
+    @MainActor func icon(size: CGFloat) -> PackingIcon {
+        PackingIcon(name: name, emoji: emoji, fallback: EmojiGuess.bagFallback, size: size)
+    }
+}
+
+extension Item {
+    @MainActor func icon(size: CGFloat) -> PackingIcon {
+        PackingIcon(name: name, emoji: emoji, size: size)
+    }
+}
+
+// Keep the editable symbol behind the preview until the user taps it.
+struct EmojiField: View {
+    @Binding var emoji: String
+    let name: String
+    let fallback: String
+    @FocusState private var editing: Bool
+
+    var body: some View {
+        TextField("", text: editing ? $emoji : .constant(""))
+            .focused($editing)
+            .frame(width: 44, height: 44)
             .multilineTextAlignment(.center)
+            .accessibilityValue(emoji)
+            .overlay {
+                if !editing {
+                    PackingIcon(name: name, emoji: emoji.isEmpty ? fallback : emoji, fallback: fallback, size: 34)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             // Keep only the last character typed. Never a word in here.
             .onChange(of: emoji) { _, new in
                 let last = String(new.suffix(1))

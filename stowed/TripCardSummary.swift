@@ -5,25 +5,24 @@ struct TripCardChips: View {
     let background: Color
     let border: Color
 
-    // First ten distinct emoji, in packing order. Stop once the row is full.
-    private var emojis: [String] {
+    // First ten distinct packing symbols, in packing order.
+    private var chips: [Item] {
         var seen = Set<String>()
-        var result: [String] = []
+        var result: [Item] = []
         for item in trip.items.sorted(by: { $0.addedAt < $1.addedAt }) {
             guard seen.insert(item.emoji).inserted else { continue }
-            result.append(item.emoji)
+            result.append(item)
             if result.count == 10 { break }
         }
         return result
     }
 
     var body: some View {
-        let emojis = self.emojis
-        if !emojis.isEmpty {
+        let chips = self.chips
+        if !chips.isEmpty {
             HStack(spacing: -5) {
-                ForEach(emojis, id: \.self) { emoji in
-                    Text(emoji)
-                        .font(.system(size: 13))
+                ForEach(chips) { item in
+                    item.icon(size: 16)
                         .frame(width: 24, height: 24)
                         .background(Circle().fill(background))
                         .overlay(Circle().strokeBorder(border.opacity(0.6), lineWidth: 0.8))

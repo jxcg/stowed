@@ -18,7 +18,7 @@ struct BagDetailView: View {
         Group {
             if visual { visualBag } else { list }
         }
-        .navigationTitle("\(bag.emoji) \(bag.name)")
+        .navigationTitle(bag.name)
         .toolbar {
             Picker("View", selection: $visual) {
                 Label("List", systemImage: "list.bullet").tag(false)
@@ -75,7 +75,7 @@ struct BagDetailView: View {
             // Add row never goes away. Twenty items = twenty returns. No sheet.
             Section {
                 HStack {
-                    Text(EmojiGuess.guess(for: newName, fallback: EmojiGuess.itemFallback))
+                    PackingIcon(name: newName)
                     TextField("Add item", text: $newName)
                         .focused($addFieldFocused)
                         .submitLabel(.done)
@@ -96,7 +96,7 @@ struct BagDetailView: View {
     }
 }
 
-// emoji | name + note | count | −/+. Tap the text to edit.
+// Icon | name + note | count | −/+. Tap the text to edit.
 private struct ItemRow: View {
     @Environment(\.modelContext) private var context
     let item: Item
@@ -113,7 +113,7 @@ private struct ItemRow: View {
                             .foregroundStyle(item.isReturnConfirmed ? Color.accentColor : Color.secondary)
                             .accessibilityLabel(item.isReturnConfirmed ? "Confirmed" : "Not yet verified")
                     }
-                    Text(item.emoji).saturation(item.returning ? 1 : 0)
+                    item.icon(size: 30).saturation(item.returning ? 1 : 0)
                     VStack(alignment: .leading) {
                         Text(item.name)
                         if !item.note.isEmpty {
@@ -167,7 +167,7 @@ private struct ItemForm: View {
         NavigationStack {
             Form {
                 HStack {
-                    EmojiField(emoji: $emoji, placeholder: EmojiGuess.itemFallback)
+                    EmojiField(emoji: $emoji, name: name, fallback: EmojiGuess.itemFallback)
                     TextField("Item name", text: $name)
                 }
                 TextField("Note, e.g. 1x white, 3x black", text: $note)
