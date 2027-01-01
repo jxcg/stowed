@@ -10,6 +10,8 @@ struct TripDetailView: View {
     @State private var saveFailed = false
     @State private var bagToEdit: Bag?
     @State private var isAdding = false
+    // Here, not in the form: opening an iPhone Duo rebuilds the form and would clear it (#146).
+    @State private var bagName = ""
     @State private var bagToDelete: Bag?
     @State private var deleteFailed = false
     @State private var query = ""
@@ -52,7 +54,7 @@ struct TripDetailView: View {
                 Button("Add bag", systemImage: "plus") { isAdding = true }
             }
         }
-        .sheet(isPresented: $isAdding) { BagForm(trip: trip, bag: nil) }
+        .sheet(isPresented: $isAdding, onDismiss: { bagName = "" }) { BagForm(trip: trip, bag: nil, name: $bagName) }
         // Re-import keeps every item; fresh expects nothing until you add or un-grey (decision 15).
         .confirmationDialog("Start the return check", isPresented: $isStartingReturn, titleVisibility: .visible) {
             Button("Re-import everything I packed") { trip.startReturn(reimport: true); context.saveNow() }
@@ -60,7 +62,7 @@ struct TripDetailView: View {
         } message: {
             Text("Re-import expects everything you packed to come home. Start fresh if it was all lost or replaced.")
         }
-        .sheet(item: $bagToEdit) { BagForm(trip: trip, bag: $0) }
+        .sheet(item: $bagToEdit, onDismiss: { bagName = "" }) { BagForm(trip: trip, bag: $0, name: $bagName) }
         .confirmationDialog(
             "Delete \(bagToDelete?.name ?? "bag")?",
             isPresented: Binding(get: { bagToDelete != nil }, set: { if !$0 { bagToDelete = nil } }),
@@ -183,7 +185,7 @@ private extension TripDetailView {
                 }
                 .swipeActions {
                     Button("Delete", systemImage: "trash", role: .destructive) { bagToDelete = bag }.tint(.red)
-                    Button("Rename", systemImage: "pencil") { bagToEdit = bag }.tint(.gray)
+                    Button("Rename", systemImage: "pencil") { bagName = bag.name; bagToEdit = bag }.tint(.gray)
                 }
             }
             if trip.bags.isEmpty {
@@ -239,16 +241,18 @@ private struct BagForm: View {
     @Environment(\.modelContext) private var context
     let trip: Trip
     let bag: Bag?
-    @State private var name: String
+    @Binding var name: String
     @State private var emoji: String
-    @State private var lastGuess = ""
+    @State private var lastGuess: String
     @AppStorage("showIcons") private var showIcons = false
 
-    init(trip: Trip, bag: Bag?) {
+    init(trip: Trip, bag: Bag?, name: Binding<String>) {
         self.trip = trip
         self.bag = bag
-        _name = State(initialValue: bag?.name ?? "")
-        _emoji = State(initialValue: bag?.emoji ?? "")
+        _name = name
+        let guess = bag == nil ? EmojiGuess.guess(for: name.wrappedValue, fallback: "") : ""
+        _emoji = State(initialValue: bag?.emoji ?? guess)
+        _lastGuess = State(initialValue: guess)
     }
 
     private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }

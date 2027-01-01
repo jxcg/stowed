@@ -84,6 +84,33 @@ final class HomeFlowTests: XCTestCase {
         XCTAssertEqual(app.textFields["Emoji"].value as? String, "🎒")
     }
 
+    // #146: opening an iPhone Duo rebuilds this form. Needs a Duo simulator on iOS 27.3 or later.
+    @MainActor
+    func testOpeningTheDuoKeepsAHalfTypedBagName() throws {
+        guard let hinge = XCUIDevice.shared.hinge else { throw XCTSkip("No hinge") }
+        continueAfterFailure = false
+        hinge.angle = 0
+        defer { hinge.angle = 0 }
+        let app = XCUIApplication()
+        app.launchArguments = ["-tripsView", "journey"]
+        app.launch()
+        if app.buttons["Create a trip"].waitForExistence(timeout: 2) {
+            app.buttons["Create a trip"].tap()
+            app.buttons["London"].tap()
+            app.buttons["Create trip"].tap()
+            app.buttons["BackButton"].tap()
+        }
+        app.buttons.matching(NSPredicate(format: "label IN {'Add your first bag', 'Add bag'}")).firstMatch.tap()
+        let name = app.textFields["Bag name"]
+        name.tap()
+        name.typeText("Blue du")
+        hinge.angle = .pi
+        let kept = expectation(for: NSPredicate(format: "value == 'Blue du'"), evaluatedWith: name)
+        // Wait out the move to the inner display before looking.
+        Thread.sleep(forTimeInterval: 2)
+        wait(for: [kept], timeout: 3)
+    }
+
     @MainActor
     func testDeckSwipesChangeCardsWithoutOpeningATrip() {
         continueAfterFailure = false
