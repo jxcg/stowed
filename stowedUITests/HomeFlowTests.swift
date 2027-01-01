@@ -147,6 +147,18 @@ final class HomeFlowTests: XCTestCase {
         fold(0)
         XCTAssertFalse(packed.exists)
         XCTAssertEqual(field.value as? String, "Blue sc")
+
+        // One at a time: the item and its button stay together on the right, every item on the left.
+        app.buttons["BackButton"].tap()
+        app.buttons["Start return check"].tap()
+        app.buttons["Re-import everything I packed"].tap()
+        app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", "Return check")).firstMatch.tap()
+        app.buttons["One at a time"].tap()
+        fold(.pi)
+        let middle = app.windows.firstMatch.frame.midX
+        XCTAssertGreaterThan(app.descendants(matching: .any)["currentItem"].frame.midX, middle)
+        XCTAssertGreaterThan(app.buttons["Got it"].frame.midX, middle)
+        XCTAssertLessThan(app.buttons.matching(NSPredicate(format: "label == %@", names.item)).firstMatch.frame.maxX, middle)
     }
     #endif
 

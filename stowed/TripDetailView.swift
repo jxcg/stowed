@@ -35,7 +35,7 @@ struct TripDetailView: View {
                 list(showsPicture: true)
             }
         }
-        .besideGlance(of: trip, fits: fitsTwoHalves)
+        .besideGlance(of: trip)
         .paperBackground()
         .navigationTitle(onAddTrip == nil ? trip.name : "Stowed")
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find an item")
@@ -160,6 +160,7 @@ private extension TripDetailView {
                 .listRowBackground(Color.card)
             }
         }
+        .besideGlance(of: trip, title: "What I packed", without: bags.count == trip.bags.count ? .bags : nil)
         .paperBackground()
         .navigationTitle("What I packed")
     }

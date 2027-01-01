@@ -70,7 +70,6 @@ private struct TripsLibraryView: View {
     @State private var deleteFailed = false
     // The deck's top card, shared with the glance beside it.
     @State private var deckTop = 0
-    @Environment(\.fitsTwoHalves) private var fitsTwoHalves
 
     // Most recent first, oldest last, in both views (decision 27).
     private var orderedTrips: [Trip] {
@@ -150,7 +149,7 @@ private struct TripsLibraryView: View {
             // Deck: the card on top. Stack: the newest trip.
             let featured = ordered[view == .deck ? deckTop % ordered.count : 0]
             cards(ordered)
-                .besideGlance(of: featured, fits: fitsTwoHalves, showsName: true)
+                .besideGlance(of: featured, showsName: true)
         }
     }
 

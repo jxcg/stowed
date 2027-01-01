@@ -8,23 +8,22 @@ struct ReturnView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.fitsTwoHalves) private var fitsTwoHalves
 
-    private let columns = [GridItem(.adaptive(minimum: 88), spacing: 12)]
-
     var body: some View {
         let progress = trip.returnProgress
         Group {
             if #available(iOS 27.1, *), sizeClass == .regular {
                 // Room for both ways to check. Side by side, the tiles stay on the right, as on a
                 // closed phone. Stacked, the buttons go below the fold, near your hands.
-                let next = ReturnStandView(trip: trip).environment(\.horizontalSizeClass, .compact)
+                let next = ReturnStandView(trip: trip)
+                    .environment(\.horizontalSizeClass, .compact).environment(\.fitsTwoHalves, false)
                 ArrangementView {
-                    if fitsTwoHalves { next } else { tiles }
+                    if fitsTwoHalves { next } else { ReturnTiles(trip: trip) }
                 } secondary: {
-                    if fitsTwoHalves { tiles } else { next }
+                    if fitsTwoHalves { ReturnTiles(trip: trip) } else { next }
                 }
                 .arrangementViewStyle(.split)
             } else {
-                tiles
+                ReturnTiles(trip: trip)
                     .sensoryFeedback(.success, trigger: progress.confirmed)
                     .toolbar {
                         // A destination link, like the link that pushed this screen. A value link from
@@ -43,10 +42,17 @@ struct ReturnView: View {
         .navigationTitle("Return check")
         .navigationSubtitle("\(progress.confirmed) / \(progress.expected)")
     }
+}
 
-    private var tiles: some View {
+// Every item, by bag. Also the left half beside "One at a time" on an open iPhone Duo.
+struct ReturnTiles: View {
+    let trip: Trip
+
+    private let columns = [GridItem(.adaptive(minimum: 88), spacing: 12)]
+
+    var body: some View {
         let progress = trip.returnProgress
-        return ScrollView {
+        ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
                 if progress.isComplete {
                     Label("Everything's accounted for. Safe travels home.", systemImage: "checkmark.seal.fill")

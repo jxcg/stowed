@@ -36,6 +36,7 @@ struct TripPlansView: View {
                 }
             }
         }
+        .besideGlance(of: trip, title: "Plans", without: .plans)
         .paperBackground()
         .navigationTitle("Plans")
         .toolbar {

@@ -5,6 +5,7 @@ import SwiftUI
 struct ReturnStandView: View {
     let trip: Trip
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.fitsTwoHalves) private var fitsTwoHalves
     // "Later" lasts for this visit only. Nothing about it is stored.
     @State private var putOff: Set<PersistentIdentifier> = []
 
@@ -17,15 +18,19 @@ struct ReturnStandView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         let buttons = ReturnStandButtons(item: item, queue: queue, putOff: $putOff)
             .padding()
+        let stacked = VStack(spacing: 0) {
+            current
+            buttons
+        }
         Group {
-            if #available(iOS 27.1, *), sizeClass == .regular {
+            if #available(iOS 27.1, *), fitsTwoHalves {
+                // The same screen as on a closed phone, with every item beside it (#148).
+                ArrangementView { ReturnTiles(trip: trip) } secondary: { stacked }.arrangementViewStyle(.split)
+            } else if #available(iOS 27.1, *), sizeClass == .regular {
                 // A wide screen. On an open iPhone Duo the system keeps both parts clear of the fold (#111).
                 ArrangementView { current } secondary: { buttons.frame(maxHeight: .infinity) }.arrangementViewStyle(.split)
             } else {
-                VStack(spacing: 0) {
-                    current
-                    buttons
-                }
+                stacked
             }
         }
         .paperBackground()
