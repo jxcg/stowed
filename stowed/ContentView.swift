@@ -1,4 +1,3 @@
-import MapKit
 import SwiftData
 import SwiftUI
 
@@ -8,41 +7,16 @@ enum TripsView: String, CaseIterable {
 }
 
 struct ContentView: View {
-    private enum HomeTab: Identifiable {
-        case map, trips
-        var id: Self { self }
-    }
-    @State private var selectedTab = HomeTab.trips
-    @State private var creationSource: HomeTab?
-    // Everything pushed in the Trips tab: a trip, then a bag. One path for both. A trip pushed
+    @State private var isCreating = false
+    // Everything pushed from the library: a trip, then a bag. One path for both. A trip pushed
     // by a binding with bags pushed by value on top lost the first tap on a bag row and then
     // dropped the trip from the back stack (#103).
     @State private var tripsPath = NavigationPath()
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            Tab("Map", systemImage: "map", value: HomeTab.map) {
-                NavigationStack {
-                    Map()
-                        .ignoresSafeArea()
-                        .navigationTitle("Stowed")
-                        .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .topBarTrailing) {
-                                Button("Add trip", systemImage: "plus") { creationSource = .map }
-                            }
-                        }
-                }
-            }
-            Tab("Trips", systemImage: "suitcase.rolling", value: HomeTab.trips) {
-                TripsLibraryView(path: $tripsPath) { creationSource = .trips }
-            }
-        }
-        .sheet(item: $creationSource) { source in
-            TripForm(allowsDates: source == .trips) { trip in
-                selectedTab = .trips
-                tripsPath = NavigationPath([trip])
-            }
+        TripsLibraryView(path: $tripsPath) { isCreating = true }
+        .sheet(isPresented: $isCreating) {
+            TripForm { tripsPath = NavigationPath([$0]) }
         }
         // Ember: ink for text and controls, spark only for what is done.
         .tint(.ink)
@@ -187,9 +161,8 @@ private struct TripsLibraryView: View {
     }
 }
 
-// Map starts with just a name. The library also offers presets and optional dates.
+// A name, with presets and optional dates.
 private struct TripForm: View {
-    let allowsDates: Bool
     let onCreate: (Trip) -> Void
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
@@ -207,28 +180,26 @@ private struct TripForm: View {
             Form {
                 Group {
                     TextField("Trip name", text: $name)
-                    if allowsDates {
-                        // One tap for the usual places; the field stays editable.
-                        ScrollView(.horizontal) {
-                            HStack {
-                                ForEach(TripPresets.suggestions(previous: previous.map(\.name)), id: \.self) { preset in
-                                    Button(preset) { name = preset }.buttonStyle(.bordered)
-                                }
+                    // One tap for the usual places; the field stays editable.
+                    ScrollView(.horizontal) {
+                        HStack {
+                            ForEach(TripPresets.suggestions(previous: previous.map(\.name)), id: \.self) { preset in
+                                Button(preset) { name = preset }.buttonStyle(.bordered)
                             }
                         }
-                        .scrollIndicators(.hidden)
-                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 0))
-                        // Ink is nearly white in the dark, which hides the switch's white knob.
-                        Toggle("Dates", isOn: $hasDates).tint(.gray)
-                        if hasDates {
-                            DatePicker("Start", selection: $startDate, displayedComponents: .date)
-                                .onChange(of: startDate) { _, start in endDate = max(start, endDate) }
-                            DatePicker("End", selection: $endDate, in: startDate..., displayedComponents: .date)
-                        }
-                        TripPrint(name: trimmedName, caption: trimmedName.isEmpty ? nil : trimmedName)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets())
                     }
+                    .scrollIndicators(.hidden)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 0))
+                    // Ink is nearly white in the dark, which hides the switch's white knob.
+                    Toggle("Dates", isOn: $hasDates).tint(.gray)
+                    if hasDates {
+                        DatePicker("Start", selection: $startDate, displayedComponents: .date)
+                            .onChange(of: startDate) { _, start in endDate = max(start, endDate) }
+                        DatePicker("End", selection: $endDate, in: startDate..., displayedComponents: .date)
+                    }
+                    TripPrint(name: trimmedName, caption: trimmedName.isEmpty ? nil : trimmedName)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                 }
                 .listRowBackground(Color.card)
                 Section {

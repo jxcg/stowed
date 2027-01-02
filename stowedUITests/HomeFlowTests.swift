@@ -57,7 +57,6 @@ final class HomeFlowTests: XCTestCase {
         app.launchArguments = ["-tripsView", "stack", "-showIcons", "NO"]
         app.launch()
         let trip = "Trip \(UUID().uuidString.prefix(8))"
-        app.buttons["Trips"].firstMatch.tap()
         app.buttons["Add trip"].tap()
         app.textFields["Trip name"].tap()
         app.textFields["Trip name"].typeText(trip)
@@ -120,7 +119,6 @@ final class HomeFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-tripsView", "deck"]
         app.launch()
-        app.buttons["Trips"].firstMatch.tap()
         for _ in 0..<2 {
             let name = "Trip \(UUID().uuidString.prefix(8))"
             app.buttons["Add trip"].tap()
@@ -164,7 +162,6 @@ final class HomeFlowTests: XCTestCase {
         // No pause on purpose: autosave must not be what gets this to disk.
         app.terminate()
         app.launch()
-        app.buttons["Trips"].firstMatch.tap()
         let card = app.buttons.containing(NSPredicate(format: "label CONTAINS[c] %@", names.trip)).firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 10), "trip lost after termination")
         card.tap()
@@ -225,7 +222,6 @@ final class HomeFlowTests: XCTestCase {
         let bagName = "Bag \(suffix)"
         let itemName = firstItem ?? "Item \(suffix)"
 
-        app.buttons["Trips"].firstMatch.tap()
         app.buttons["Add trip"].tap()
         XCTAssertTrue(app.textFields["Trip name"].waitForExistence(timeout: 10))
         app.textFields["Trip name"].tap()
